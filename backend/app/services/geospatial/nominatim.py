@@ -75,9 +75,20 @@ logger = get_logger("geospatial.nominatim")
 #: cooldown, not merely a retry of this one request.
 _THROTTLE_STATUS = frozenset({429})
 
-#: Worth another attempt after a backoff: a server-side fault. A 4xx other
-#: than 429 is the request's own problem and repeating it is rude.
-_RETRYABLE_STATUS = frozenset({500, 502, 503, 504})
+#: The service refuses this server outright (a block on the address). Not the
+#: request's fault and not worth repeating: it is reported as an outage at once.
+_REFUSED_STATUS = frozenset({403})
+
+
+def _server_side(status_code: int) -> bool:
+    """Worth another attempt after a backoff: a server-side fault.
+
+    Any status of 500 or above, including non-standard ones - the public
+    geocoder has answered a shared hosting address with 629. A 4xx other than
+    429 and 403 is the request's own problem and repeating it is rude.
+    """
+
+    return status_code >= 500
 
 #: Upper bound on an honoured Retry-After, so an absurd header cannot silence
 #: geocoding for days. An hour is far beyond anything observed.
@@ -556,7 +567,18 @@ async def _fetch_once(
     if response.status_code in _THROTTLE_STATUS:
         raise _ThrottledError(_retry_after(response))
 
-    if response.status_code in _RETRYABLE_STATUS:
+    if response.status_code in _REFUSED_STATUS:
+        logger.warning(
+            "Nominatim refused the request with HTTP %s for query %r",
+            response.status_code,
+            query,
+        )
+        raise GeocodingUnavailableError(
+            "Location lookup is temporarily unavailable: the location service "
+            "refused this server's requests."
+        )
+
+    if _server_side(response.status_code):
         logger.warning(
             "Nominatim responded with HTTP %s for query %r",
             response.status_code,

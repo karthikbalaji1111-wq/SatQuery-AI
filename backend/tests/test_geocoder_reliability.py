@@ -595,10 +595,12 @@ def test_a_malformed_answer_is_an_error_and_is_not_retried(
         throttled(),
         httpx.Response(503),
         httpx.Response(400),
+        httpx.Response(403),
+        httpx.Response(629),
         httpx.Response(200, json=[]),
         httpx.ConnectError("refused"),
     ],
-    ids=["429-retry-after", "429", "503", "400", "no-match", "unreachable"],
+    ids=["429-retry-after", "429", "503", "400", "403", "629", "no-match", "unreachable"],
 )
 def test_a_failure_never_yields_a_location(failure: httpx.Response | Exception) -> None:
     """No fallback coordinate, no nearby city, no stale guess - an error."""

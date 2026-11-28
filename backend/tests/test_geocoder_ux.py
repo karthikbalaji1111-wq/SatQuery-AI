@@ -328,3 +328,35 @@ def test_the_agent_route_returns_the_structured_location_state() -> None:
         "retry_after_seconds": pytest.approx(45.0),
     }
     assert "Too Many Requests" not in response.text
+
+
+# --------------------------------------------------------------------------- #
+# Non-standard and refusal statuses are outages too
+# --------------------------------------------------------------------------- #
+#
+# Seen in production (2026-11-28): the public geocoder answered the hosting
+# provider's shared outbound address with HTTP 629. It is not a standard code,
+# so it fell outside the retryable set, surfaced as `upstream_error` and the
+# run answered "Insufficient evidence" - for a place it never looked up.
+
+
+@pytest.mark.parametrize("status_code", [509, 520, 629, 999])
+def test_any_server_side_status_is_a_location_outage(status_code: int) -> None:
+    upstream = Upstream(httpx.Response(status_code, text="Bandwidth exceeded"))
+    result, _ = ask(GeocodingExecution(upstream))
+
+    failure = assert_location_outage(result)
+    assert failure.retry_after_seconds is None
+    assert len(upstream.requests) == 3  # retried like any server fault
+    assert "Insufficient evidence" not in result.model_dump_json()
+
+
+def test_a_refusal_is_a_location_outage_without_retries() -> None:
+    # 403: the service refuses this server. Asking again would not help and
+    # would only add to the load that caused it.
+    upstream = Upstream(httpx.Response(403, text="Access blocked"))
+    result, _ = ask(GeocodingExecution(upstream))
+
+    assert_location_outage(result)
+    assert len(upstream.requests) == 1
+    assert "Access blocked" not in result.model_dump_json()

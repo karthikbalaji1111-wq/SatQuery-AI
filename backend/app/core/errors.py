@@ -76,9 +76,10 @@ class GeocodingUnavailableError(UpstreamServiceError):
     """The location service cannot be used right now.
 
     Raised when the geocoder refuses (HTTP 429, or this process's cooldown
-    after one) or cannot answer (5xx, timeout, unreachable) after the bounded
-    retries. 503 rather than the parent's 502: the request was fine and will
-    very likely succeed later. When the wait is KNOWN - the upstream's
+    after one; HTTP 403, a block on this server) or cannot answer (any status
+    of 500 or above, timeout, unreachable) after the bounded retries. 503
+    rather than the parent's 502: the request was fine and will very likely
+    succeed later. When the wait is KNOWN - the upstream's
     Retry-After or this process's cooldown - it is carried, and sent as
     ``Retry-After``; when it is not, nothing is invented. A subclass, so every
     existing ``except UpstreamServiceError`` still handles it.
