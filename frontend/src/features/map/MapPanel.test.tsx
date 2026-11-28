@@ -1029,10 +1029,10 @@ describe("MapPanel area of interest", () => {
     const lifted = created[0].paint.find(
       (p) => p.name === "raster-brightness-max",
     );
-    expect(lifted?.value).toBe(0.72);
-    // Sunk with a raster, lifted without: the ground never outshines the scene,
-    // and never disappears when it is the only geography present.
-    expect(lifted?.value).toBeGreaterThan(0.44);
+    expect(lifted?.value).toBe(1);
+    // Dimmed with a raster, full brightness without: the ground never
+    // outshines the scene, and never disappears when it is all there is.
+    expect(lifted?.value).toBeGreaterThan(0.85);
 
     const withRaster: FakeMap[] = [];
     const createMap = vi.fn(() => {
@@ -1045,7 +1045,7 @@ describe("MapPanel area of interest", () => {
     const sunk = withRaster[0].paint.find(
       (p) => p.name === "raster-brightness-max",
     );
-    expect(sunk?.value).toBe(0.44);
+    expect(sunk?.value).toBe(0.85);
   });
 });
 

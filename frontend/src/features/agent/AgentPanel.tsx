@@ -369,7 +369,7 @@ export function AgentQueryCard({ run }: { run: AgentRun }) {
   return (
     <section className="panel query-card" aria-labelledby="agent-heading">
       <h2 id="agent-heading" className="eyebrow">
-        Natural-language query
+        Ask SatQuery
       </h2>
 
       <form onSubmit={run.handleAsk} className="agent-form">
@@ -613,7 +613,7 @@ export function AgentPipeline({ run }: { run: AgentRun }) {
       data-busy={busy || undefined}
     >
       <h2 id="pipeline-heading" className="eyebrow">
-        Pipeline
+        Progress
       </h2>
 
       {busy ? (
@@ -950,12 +950,10 @@ export function AgentEvidencePanel({
       data-stale={stale || undefined}
     >
       <header className="panel-head">
-        <span className="mark mark-blue" aria-hidden="true" />
         <h2 id="evidence-heading" className="eyebrow">
-          Deterministic evidence
+          Evidence
         </h2>
-        <span className="panel-note">machine-computed · no model inference</span>
-        <span className="panel-source">source: STAC + raster stats</span>
+        <span className="panel-note">Computed from the satellite image</span>
       </header>
 
       {imageryError !== null && <ImageryErrorNotice raw={imageryError} />}
@@ -1249,14 +1247,14 @@ export function AgentAnswerPanel({
     return (
       <section className="panel answer-panel" aria-labelledby="answer-heading">
         <h2 id="answer-heading" className="eyebrow">
-          Analysis result
+          Answer
         </h2>
         <p className="answer-absent" role="status">
           {busy
-            ? "Analysing — the answer appears once the evidence is grounded."
+            ? "Working on it. The answer appears here when the analysis finishes."
             : manualComplete
-              ? "Analysis complete. This run was configured manually, so no written answer was generated — the measurements and scene provenance are in the deterministic evidence panel, and can be exported."
-              : "Run an analysis to produce an answer grounded in the deterministic evidence."}
+              ? "Analysis complete. This search was set up manually, so there is no written answer. The measurements and the satellite image details are in the evidence section below, and can be exported."
+              : "Run an analysis to produce an answer. Ask about a place and a month above."}
         </p>
       </section>
     );
@@ -1282,7 +1280,7 @@ export function AgentAnswerPanel({
     >
       <div className="answer-head">
         <h2 id="answer-heading" className="eyebrow">
-          Analysis result
+          Answer
         </h2>
         <span className="outcome-chip" data-kind={outcome.kind}>
           {outcome.label}
@@ -1879,8 +1877,8 @@ function StatusNoticeBlock({
       {measured > 0 && (
         <p className="answer-notice-standing">
           {measured} measurement{measured === 1 ? "" : "s"} from this run
-          {measured === 1 ? " is" : " are"} shown below and in the
-          deterministic evidence panel.
+          {measured === 1 ? " is" : " are"} shown below and in the evidence
+          section.
         </p>
       )}
       {failure && failure.stage !== "location" && (
@@ -2040,9 +2038,8 @@ export function AgentObservationPanel({
       data-empty={observations.length === 0 || undefined}
     >
       <header className="panel-head">
-        <span className="mark mark-violet" aria-hidden="true" />
         <h2 id="observation-heading" className="eyebrow">
-          Visual observation
+          Image description
         </h2>
       </header>
 

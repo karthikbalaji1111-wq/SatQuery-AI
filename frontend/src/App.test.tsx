@@ -59,10 +59,10 @@ describe("App", () => {
     // Direction B names the bands for what they hold: the question, and the
     // form that configures it.
     expect(
-      screen.getByRole("heading", { name: "Natural-language query" }),
+      screen.getByRole("heading", { name: "Ask SatQuery" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Query configuration" }),
+      screen.getByRole("heading", { name: "Advanced search" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Satellite scene" })).toBeInTheDocument();
 
@@ -440,7 +440,7 @@ describe("App - NDWI overlay reaches the map", () => {
       expect(within(mapPanelNow()).getByRole("status")).toHaveTextContent(SCENE.id),
     );
     await screen.findByText(/Network request to .*query\/analyze failed/);
-    const evidence = screen.getByRole("heading", { name: "Deterministic evidence" })
+    const evidence = screen.getByRole("heading", { name: "Evidence" })
       .closest("section") as HTMLElement;
     expect(within(evidence).getByText(SCENE.id)).toBeInTheDocument();
     expect(within(evidence).getByText(/128 × 96/)).toBeInTheDocument();
@@ -458,7 +458,7 @@ describe("App - NDWI overlay reaches the map", () => {
     await runNdwiQuery();
 
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: "Analysis result" })).toBeInTheDocument(),
+      expect(screen.getByRole("heading", { name: "Answer" })).toBeInTheDocument(),
     );
     expect(within(mapPanelNow()).queryByText(/NDWI/i)).not.toBeInTheDocument();
   });
@@ -596,7 +596,7 @@ describe("App - temporal change overlay reaches the map", () => {
     await runQuery(null);
 
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: "Analysis result" })).toBeInTheDocument(),
+      expect(screen.getByRole("heading", { name: "Answer" })).toBeInTheDocument(),
     );
     expect(within(mapPanelNow()).queryByText(/NDWI change/i)).not.toBeInTheDocument();
   });
@@ -1306,7 +1306,7 @@ describe("App - AI provider and model selection", () => {
     ).toBeInTheDocument();
     // The workspace still renders around it.
     expect(
-      screen.getByRole("heading", { name: "Natural-language query" }),
+      screen.getByRole("heading", { name: "Ask SatQuery" }),
     ).toBeInTheDocument();
   });
 

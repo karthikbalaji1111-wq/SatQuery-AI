@@ -14,9 +14,8 @@ export default defineConfig(({ command, mode }) => {
       // gzip), split out below; nothing of ours comes near this.
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
-        // Separate entries keep three.js out of the workspace bundle. The
-        // cinematic landing is the front door at "/" (index.html); the real
-        // workspace is served at "/app" (app.html).
+        // Two entries: the landing page is the front door at "/"
+        // (index.html); the workspace is served at "/app" (app.html).
         input: {
           app: "app.html",
           landing: "index.html",
