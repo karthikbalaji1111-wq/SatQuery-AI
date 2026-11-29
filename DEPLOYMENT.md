@@ -318,6 +318,36 @@ credential are never logged, and a failing stage records the exception **class**
 rather than its message, because an upstream message can carry content this
 system did not write.
 
+## Security headers
+
+Every API response carries `X-Content-Type-Options: nosniff`,
+`X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a
+`Content-Security-Policy` of `default-src 'none'; frame-ancestors 'none'`
+(`app/core/security_headers.py`). The interactive documentation at `/docs`
+is left without that policy because its viewer loads from a CDN. HSTS is sent
+in production only.
+
+The website's headers are set in `frontend/vercel.json`: a
+Content-Security-Policy that allows only this site, the SatQuery API host,
+Google Fonts and the OpenStreetMap tile server, plus `nosniff`, `DENY`
+framing, a referrer policy and a permissions policy. Fingerprinted files under
+`/assets/` are cached for a year. **If the API host or the basemap tile server
+changes, update `connect-src` and `img-src` in that policy**, or the browser
+will block them. `connect-src` also allows `data:` and `blob:`: MapLibre loads the
+satellite and index images by fetching `data:` URLs, and without them the
+image layers stay blank (found by testing the policy against a real run). The self-hosted image (`frontend/nginx.conf`) sends the same
+headers except the Content-Security-Policy, whose API host depends on the
+deployment; `nginx -t` runs during the image build.
+
+## Uptime check
+
+`.github/workflows/uptime.yml` requests `/ready` on the backend and both pages
+of the website every 10 minutes. A failed run means something is down, and
+GitHub emails the repository owner. It also keeps the free Render instance
+awake, so visitors do not wait about 30 seconds for a cold start; one
+always-on service fits inside Render's 750 free instance hours a month.
+GitHub pauses scheduled workflows after 60 days without repository activity.
+
 ## Supply chain
 
 Base images are pinned by digest and uv by version and digest; CI actions are
