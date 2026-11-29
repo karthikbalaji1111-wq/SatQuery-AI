@@ -333,7 +333,9 @@ Google Fonts and the OpenStreetMap tile server, plus `nosniff`, `DENY`
 framing, a referrer policy and a permissions policy. Fingerprinted files under
 `/assets/` are cached for a year. **If the API host or the basemap tile server
 changes, update `connect-src` and `img-src` in that policy**, or the browser
-will block them. The self-hosted image (`frontend/nginx.conf`) sends the same
+will block them. `connect-src` also allows `data:` and `blob:`: MapLibre loads the
+satellite and index images by fetching `data:` URLs, and without them the
+image layers stay blank (found by testing the policy against a real run). The self-hosted image (`frontend/nginx.conf`) sends the same
 headers except the Content-Security-Policy, whose API host depends on the
 deployment; `nginx -t` runs during the image build.
 
