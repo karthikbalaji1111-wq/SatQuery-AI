@@ -5,26 +5,26 @@
 
   /* A plain light theme: white surfaces, grey hairlines, near-black text and
      one blue accent. Status colours are used only for status. */
-  --ink: #0b1b33;
-  --ink-2: #334155;
-  --ink-3: #64748b;
+  --ink: #000000;
+  --ink-2: #1a1a1a;
+  --ink-3: #555555;
   --on-bright: #ffffff;
 
-  --line-strong: #cbd5e1;
-  --rule-ink: #cbd5e1;
-  --line: #e2e8f0;
+  --line-strong: #bbbbbb;
+  --rule-ink: #000000;
+  --line: #dddddd;
   --line-soft: #ececec;
   --line-hair: #f4f4f2;
 
   --bg: #ffffff;
   --surface: #ffffff;
-  --surface-alt: #f3f6fa;
+  --surface-alt: #ffffff;
   --surface-raised: #ffffff;
 
-  --geo-blue: #0a4393;
-  --geo-blue-strong: #08336f;
-  --geo-cyan: #0a4393;
-  --footprint-cyan: #0a4393;
+  --geo-blue: #000000;
+  --geo-blue-strong: #333333;
+  --geo-cyan: #000000;
+  --footprint-cyan: #000000;
 
   --green: #2f7d4f;
   --green-ink: #24633e;
@@ -38,7 +38,7 @@
   --danger: #b3261e;
   --danger-soft: #fbefee;
 
-  --void: #e9eef4;
+  --void: #f2f2f2;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -60,11 +60,9 @@
   --dur-slow: 200ms;
   --ease: ease;
 
-  --font-display: "Aptos Display", "Aptos", "Hanken Grotesk", "Segoe UI",
-    "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Aptos", "Hanken Grotesk", "Segoe UI", "Helvetica Neue", Arial,
-    sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --font-display: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: Menlo, Consolas, "Courier New", monospace;
 
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
@@ -3797,12 +3795,12 @@ a:focus-visible {
 
 /* ===========================================================================
    Product layer, modelled on Earth-observation company sites (Copernicus Data
-   Space, Planet, Esri): Aptos type, white surfaces, cool greys, one navy brand
-   colour, hairlines instead of boxes. Kept last so it settles the look.
+   Space, Planet, Esri): pure white, black type in Helvetica or Arial,
+   hairlines instead of boxes. Kept last so it settles the look.
    ========================================================================== */
 
 :root {
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --font-mono: Menlo, Consolas, "Courier New", monospace;
 }
 
 body {
@@ -4586,7 +4584,7 @@ textarea {
   color: var(--ink-3);
 }
 
-/* Headline type: Aptos Display (or its web fallback) for figures and titles. */
+/* Headline type for figures and titles. */
 .result-value,
 .interpretation-headline,
 .app-header h1 {
@@ -4672,4 +4670,79 @@ textarea {
   .workspace-intro-overlay .intro-note {
     display: none;
   }
+}
+
+
+/* Plain status: words only, in black. No dots, pills or coloured chips. */
+.backend-status .ok::before,
+.backend-status .degraded::before,
+.backend-status .error::before,
+.pipeline-state::before,
+.model-status::before {
+  content: none;
+  display: none;
+}
+
+.backend-status,
+.backend-status .ok,
+.backend-status > span {
+  color: var(--ink-3);
+}
+
+.pipeline-state,
+.pipeline-state[data-state] {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.pipeline-state[data-state="failed"] {
+  color: var(--danger);
+}
+
+.outcome-chip,
+.outcome-chip[data-kind] {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  background: none;
+  border: 0;
+}
+
+.verdict,
+.run-stages li .run-stage-glyph,
+.run-stage-glyph {
+  color: var(--ink);
+}
+
+.sidebar .eyebrow,
+.sidebar .panel > h2,
+.sidebar .panel-head h2 {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.example-link {
+  color: var(--ink);
+  text-decoration-color: #999999;
+}
+
+.example-link:hover:not(:disabled) {
+  text-decoration-color: var(--ink);
+}
+
+.result-value {
+  color: var(--ink);
+}
+
+.index-ramp {
+  background: linear-gradient(90deg, #e6e6e6, #000000);
 }
