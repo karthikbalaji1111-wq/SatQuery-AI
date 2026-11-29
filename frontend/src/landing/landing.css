@@ -1,23 +1,22 @@
 /* SatQuery landing page. Modelled on Earth-observation company sites
-   (Copernicus Data Space, Planet, Esri): Aptos type, white sections, cool greys,
-   one navy brand colour and a real Sentinel-2 image as the hero. */
+   (Copernicus Data Space, Planet, Esri): pure white, black type in Helvetica or
+   Arial, thin rules, and a real Sentinel-2 image as the hero. */
 
 :root {
-  --ink: #0b1b33;
-  --ink-2: #334155;
-  --ink-3: #64748b;
-  --rule: #e2e8f0;
-  --rule-strong: #cbd5e1;
+  --ink: #000000;
+  --ink-2: #1a1a1a;
+  --ink-3: #555555;
+  --rule: #dddddd;
+  --rule-strong: #000000;
   --paper: #ffffff;
-  --paper-tint: #f3f6fa;
-  --accent: #0a4393;
-  --accent-ink: #08336f;
+  --paper-tint: #ffffff;
+  --accent: #000000;
+  --accent-ink: #333333;
 
-  /* Aptos where the visitor has it (Microsoft Office installs it);
-     Hanken Grotesk, a close free web font, everywhere else. */
-  --display: "Aptos Display", "Aptos", "Hanken Grotesk", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --sans: "Aptos", "Hanken Grotesk", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  /* Helvetica on Apple devices, Arial elsewhere: no downloaded font. */
+  --display: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: Menlo, Consolas, "Courier New", monospace;
 
   color-scheme: light;
 }
@@ -195,7 +194,7 @@ a {
   display: flex;
   align-items: center;
   overflow: hidden;
-  background: #0b1b33;
+  background: #000000;
   color: #ffffff;
 }
 
@@ -214,10 +213,10 @@ a {
   inset: 0;
   background: linear-gradient(
     90deg,
-    rgb(11 27 51 / 0) 0%,
-    rgb(11 27 51 / 0.15) 35%,
-    rgb(11 27 51 / 0.78) 62%,
-    rgb(11 27 51 / 0.9) 100%
+    rgb(0 0 0 / 0) 0%,
+    rgb(0 0 0 / 0.15) 35%,
+    rgb(0 0 0 / 0.78) 62%,
+    rgb(0 0 0 / 0.9) 100%
   );
 }
 
@@ -234,7 +233,7 @@ a {
 }
 
 .lp-kicker-light {
-  color: #9cc3f5;
+  color: #ffffff;
 }
 
 .lp-hero h1 {
@@ -270,8 +269,8 @@ a {
 
 .lp-button-light:hover {
   color: var(--ink);
-  background: #e6eef8;
-  border-color: #e6eef8;
+  background: #e6e6e6;
+  border-color: #e6e6e6;
 }
 
 .lp-button-outline {
@@ -299,7 +298,7 @@ a {
   padding: 4px 8px;
   font-size: 12px;
   color: rgb(255 255 255 / 0.9);
-  background: rgb(11 27 51 / 0.6);
+  background: rgb(0 0 0 / 0.6);
 }
 
 .lp-hero a:focus-visible {
@@ -557,8 +556,8 @@ h3 {
 }
 
 .lp-closing .lp-button:hover {
-  background: #e8f1ef;
-  border-color: #e8f1ef;
+  background: #e6e6e6;
+  border-color: #e6e6e6;
 }
 
 .lp-closing .lp-button:focus-visible {
@@ -730,7 +729,7 @@ h3 {
   }
 
   .lp-hero-shade {
-    background: rgb(11 27 51 / 0.72);
+    background: rgb(0 0 0 / 0.72);
   }
 
   .lp-hero-inner {
@@ -744,4 +743,15 @@ h3 {
     right: 20px;
     max-width: none;
   }
+}
+
+/* Plain white sections are separated by a rule, not a tint. */
+.lp-section-tint {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.lp-step-num,
+.lp-list-num {
+  color: var(--ink);
 }
