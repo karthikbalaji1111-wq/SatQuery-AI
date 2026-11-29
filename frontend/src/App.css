@@ -5,39 +5,40 @@
 
   /* A plain light theme: white surfaces, grey hairlines, near-black text and
      one blue accent. Status colours are used only for status. */
-  --ink: #111827;
-  --ink-2: #374151;
-  --ink-3: #6b7280;
+  --ink: #0b1b33;
+  --ink-2: #334155;
+  --ink-3: #64748b;
   --on-bright: #ffffff;
 
-  --line-strong: #d1d5db;
-  --line: #e5e7eb;
-  --line-soft: #eef0f3;
-  --line-hair: #f3f4f6;
+  --line-strong: #cbd5e1;
+  --rule-ink: #cbd5e1;
+  --line: #e2e8f0;
+  --line-soft: #ececec;
+  --line-hair: #f4f4f2;
 
-  --bg: #f9fafb;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-alt: #f9fafb;
+  --surface-alt: #f3f6fa;
   --surface-raised: #ffffff;
 
-  --geo-blue: #2563eb;
-  --geo-blue-strong: #1d4ed8;
-  --geo-cyan: #2563eb;
-  --footprint-cyan: #2563eb;
+  --geo-blue: #0a4393;
+  --geo-blue-strong: #08336f;
+  --geo-cyan: #0a4393;
+  --footprint-cyan: #0a4393;
 
-  --green: #16a34a;
-  --green-ink: #15803d;
+  --green: #2f7d4f;
+  --green-ink: #24633e;
   --green-soft: #f0fdf4;
-  --violet: #4b5563;
+  --violet: #3d3d3d;
   --violet-ink: #374151;
   --violet-soft: #f3f4f6;
-  --amber: #d97706;
-  --amber-ink: #b45309;
-  --amber-soft: #fffbeb;
-  --danger: #dc2626;
-  --danger-soft: #fef2f2;
+  --amber: #a8650c;
+  --amber-ink: #8a520a;
+  --amber-soft: #fbf5ea;
+  --danger: #b3261e;
+  --danger-soft: #fbefee;
 
-  --void: #e5e7eb;
+  --void: #e9eef4;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -46,24 +47,24 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  --radius-sm: 4px;
-  --radius: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-lg: 2px;
 
   --elev-1: none;
-  --elev-2: 0 1px 2px rgb(16 24 40 / 0.06);
-  --focus-ring: 0 0 0 3px rgb(37 99 235 / 0.25);
+  --elev-2: none;
+  --focus-ring: 0 0 0 3px rgb(11 92 85 / 0.2);
 
   --dur-fast: 100ms;
   --dur: 150ms;
   --dur-slow: 200ms;
   --ease: ease;
 
-  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+  --font-display: "Aptos Display", "Aptos", "Hanken Grotesk", "Segoe UI",
     "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-body: "Aptos", "Hanken Grotesk", "Segoe UI", "Helvetica Neue", Arial,
+    sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
@@ -3794,20 +3795,31 @@ a:focus-visible {
   color: var(--violet);
 }
 
-/* ---------------------------------------------------------------------------
-   Workspace layout: a header, a scrolling sidebar for the question and its
-   results, and a full-height map. Kept last so it settles the layout.
-   -------------------------------------------------------------------------- */
+/* ===========================================================================
+   Product layer, modelled on Earth-observation company sites (Copernicus Data
+   Space, Planet, Esri): Aptos type, white surfaces, cool greys, one navy brand
+   colour, hairlines instead of boxes. Kept last so it settles the look.
+   ========================================================================== */
+
+:root {
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
 
 body {
-  font-size: 14px;
-  background: var(--bg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
 }
 
 .app {
   min-height: 100vh;
-  background: var(--bg);
+  background: var(--surface);
 }
+
+/* --- masthead ----------------------------------------------------------- */
 
 .app-header {
   position: sticky;
@@ -3815,139 +3827,178 @@ body {
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 24px;
-  height: 56px;
-  min-height: 56px;
-  padding: 0 24px;
+  gap: 32px;
+  height: 60px;
+  min-height: 60px;
+  padding: 0 28px;
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule-ink);
   box-shadow: none;
 }
 
 .brand {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: baseline;
   color: var(--ink);
   text-decoration: none;
 }
 
 .brand-glyph {
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--geo-blue);
-}
-
-.brand-glyph svg {
-  width: 16px;
-  height: 16px;
-  stroke: #ffffff;
+  display: none;
 }
 
 .app-header h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 24px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  line-height: 1;
   color: var(--ink);
 }
 
 .app-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 24px;
+  align-self: stretch;
 }
 
 .app-nav a {
-  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0;
   font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
   text-decoration: none;
-  border-radius: var(--radius);
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 
 .app-nav a:hover {
   color: var(--ink);
-  background: var(--surface-alt);
+  background: none;
 }
 
 .app-nav a[aria-current="page"] {
   color: var(--ink);
-  background: var(--line-hair);
+  background: none;
+  border-bottom-color: var(--ink);
 }
+
+.model-selector-label,
+.app-header .model-status {
+  display: none;
+}
+
+.model-selector select {
+  height: 34px;
+  padding: 0 30px 0 10px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--ink-2);
+  background-color: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.backend-status {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* --- frame -------------------------------------------------------------- */
 
 .app-main {
   display: grid;
-  grid-template-columns: 440px minmax(0, 1fr);
-  height: calc(100vh - 56px);
+  grid-template-columns: 460px minmax(0, 1fr);
+  height: calc(100vh - 60px);
   align-items: stretch;
 }
 
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   min-width: 0;
-  height: calc(100vh - 56px);
-  padding: 16px;
+  height: calc(100vh - 60px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--bg);
+  background: var(--surface);
   border-right: 1px solid var(--line);
   scrollbar-width: thin;
-  scrollbar-color: #d1d5db transparent;
+  scrollbar-color: #cfcfcf transparent;
 }
 
 .map-area {
   position: relative;
   min-width: 0;
-  height: calc(100vh - 56px);
+  height: calc(100vh - 60px);
 }
 
 .map-area .imagery-cell {
   position: absolute;
   inset: 0;
   min-height: 0;
+  max-height: none;
   border: 0;
   background: var(--void);
 }
 
-/* Panels: white cards with one hairline and a small radius. */
-.panel,
-.pipeline-strip,
-.query-card {
+.map-area .map-panel {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* --- sections: rules, not cards ----------------------------------------- */
+
+.sidebar .panel,
+.sidebar .pipeline-strip,
+.sidebar .query-card {
+  margin: 0;
+  padding: 24px 28px;
   background: var(--surface);
   background-image: none;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--elev-2);
-  padding: 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .panel-head {
-  gap: 8px;
-  margin-bottom: 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
-.eyebrow,
-.panel > h2,
-.panel-head h2 {
-  margin: 0;
+/* Section labels: a small uppercase kicker, as in a newspaper. */
+.sidebar .eyebrow,
+.sidebar .panel > h2,
+.sidebar .panel-head h2 {
+  margin: 0 0 14px;
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0;
-  color: var(--ink);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--geo-blue);
   white-space: nowrap;
+}
+
+.sidebar .panel-head h2 {
+  margin-bottom: 0;
 }
 
 .panel-note {
   margin-left: auto;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
@@ -3955,48 +4006,332 @@ body {
   display: none;
 }
 
-/* The question box. */
+.hint,
+.answer-absent {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+
+/* --- the question ------------------------------------------------------- */
+
+.sidebar .query-card {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+
+.query-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
 .query-card textarea,
 .query-input {
-  font-family: var(--font-body);
-  font-size: 15px;
-  letter-spacing: 0;
+  min-height: 96px;
+  padding: 12px 14px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
+  resize: vertical;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+.query-input::placeholder {
+  font-style: italic;
+  color: #9a9a9a;
 }
 
 .query-card textarea:focus,
 .query-input:focus {
   outline: none;
-  border-color: var(--geo-blue);
-  box-shadow: var(--focus-ring);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 
-button,
-input,
-select,
-textarea {
+.query-card:focus-within {
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.query-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+}
+
+.btn-primary,
+.query-actions .btn-primary {
+  height: 40px;
+  padding: 0 20px;
   font-family: var(--font-body);
-}
-
-button {
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+  background: var(--ink);
+  border: 1px solid var(--ink);
   border-radius: var(--radius);
+  box-shadow: none;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 
-:focus-visible {
-  outline: 2px solid var(--geo-blue);
-  outline-offset: 2px;
+.btn-primary:hover:not(:disabled),
+.query-actions .btn-primary:hover:not(:disabled) {
+  background: var(--geo-blue-strong);
+  border-color: var(--geo-blue-strong);
 }
 
-/* Advanced search: the manual form, last in the sidebar. */
+.btn-primary:disabled,
+.query-actions .btn-primary:disabled {
+  color: #9a9a9a;
+  background: var(--surface-alt);
+  border-color: var(--line);
+}
+
+.link-button,
+.query-actions .link-button {
+  font-size: 14px;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+}
+
+.query-hint {
+  margin-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+
+.agent-examples-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.example-link {
+  font-size: 13.5px;
+  color: var(--geo-blue);
+  text-decoration: underline;
+  text-decoration-color: rgb(11 92 85 / 0.3);
+  text-underline-offset: 3px;
+}
+
+.example-link:hover:not(:disabled) {
+  text-decoration-color: var(--geo-blue);
+}
+
+.example-sep {
+  color: #c4c4c4;
+}
+
+/* --- progress ----------------------------------------------------------- */
+
+.pipeline-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.pipeline-strip:has(.pipeline-state[data-state="idle"]),
+.pipeline-strip .stage-flow {
+  display: none;
+}
+
+.pipeline-strip .pipeline-tail {
+  order: 0;
+  margin-left: 0;
+}
+
+.pipeline-strip .run-running {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.run-stages li {
+  font-size: 14px;
+}
+
+/* --- the answer --------------------------------------------------------- */
+
+.outcome-chip {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.outcome-chip[data-kind="success"] {
+  color: var(--green-ink);
+}
+
+.result-card {
+  gap: 6px;
+  padding: 4px 0 20px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.result-op {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.result-op-code {
+  color: var(--ink-3);
+}
+
+.result-value {
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink);
+}
+
+.result-card[data-count]:not([data-count="1"]) .result-value {
+  font-size: 34px;
+}
+
+.result-sub {
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+.interpretation {
+  margin-top: 20px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.interpretation-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.interpretation-headline {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.interpretation-text {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.interpretation-caveat {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--ink-3);
+}
+
+.result-context {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.result-context dt {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.result-context dd {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+details > summary {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* --- notices ------------------------------------------------------------ */
+
+.answer-notice,
+.clarification {
+  padding: 14px 16px;
+  border: 0;
+  border-left: 2px solid var(--amber);
+  border-radius: 0;
+  background: var(--amber-soft);
+}
+
+.answer-notice-summary,
+.clarification-message {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+/* --- evidence ----------------------------------------------------------- */
+
+.evidence-grid > div:hover {
+  background: none;
+}
+
+.evidence-grid dt {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.evidence-grid dd {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.observation-panel[data-empty]:not(:has(button)) {
+  display: none;
+}
+
+/* --- advanced search ---------------------------------------------------- */
+
+.advanced {
+  position: static;
+  height: auto;
+  overflow: visible;
+  background: var(--surface-alt);
+  border: 0;
+}
+
 .advanced .panel {
-  border-radius: var(--radius-lg);
-}
-
-.advanced .panel > h2 {
-  margin-bottom: 12px;
+  padding: 24px 28px 32px;
+  background: var(--surface-alt);
+  border: 0;
+  box-shadow: none;
 }
 
 .advanced label {
@@ -4014,313 +4349,327 @@ button {
   border-radius: var(--radius);
 }
 
-/* The intro over the map before a first question. */
-.workspace-intro-overlay {
-  top: 16px;
-  left: 16px;
-  max-width: 380px;
-  padding: 16px 18px;
-  color: var(--ink);
+.sensor-card[data-active="true"],
+.analysis-chip[data-active="true"] {
+  border-color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 4px 12px rgb(16 24 40 / 0.08);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+/* --- map ---------------------------------------------------------------- */
+
+.workspace-intro-overlay {
+  top: 24px;
+  left: 24px;
+  max-width: 400px;
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--rule-ink);
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .workspace-intro-overlay .intro-lead {
-  font-size: 15px;
-  line-height: 1.5;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.4;
   color: var(--ink);
 }
 
-.workspace-intro-overlay .intro-note,
-.workspace-intro-overlay .intro-stage-detail {
+.workspace-intro-overlay .intro-note {
+  margin-top: 10px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
-/* Map controls read as controls on a light map. */
-.layer-cell {
-  border-radius: 999px;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
+.workspace-intro-overlay .intro-stages,
+.imagery-cell:has(.workspace-intro-overlay) .imagery-empty,
+.map-area .map-panel > .hint {
+  display: none;
 }
 
-/* Tablet and phone: the map first, then the sidebar beneath it. */
+/* The image caption, set as a figure caption. */
+.map-area .imagery-caption {
+  top: auto;
+  bottom: 28px;
+  left: 16px;
+  right: auto;
+  max-width: calc(100% - 32px);
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--rule-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.map-area .imagery-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.map-area .imagery-sub {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.layer-bar {
+  top: 16px;
+  right: 16px;
+  gap: 0;
+  border: 1px solid var(--rule-ink);
+  background: var(--surface);
+}
+
+.layer-cell {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.layer-cell:first-child {
+  border-left: 0;
+}
+
+.layer-cell[data-active="true"] {
+  color: #ffffff;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.layer-cell[data-active="false"]:hover {
+  color: var(--ink);
+  background: var(--surface-alt);
+}
+
+.map-area .imagery-empty {
+  inset: auto;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, calc(100% - 32px));
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--rule-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.map-area .imagery-empty-label {
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.map-area .imagery-empty-note {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+/* --- focus -------------------------------------------------------------- */
+
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-body);
+}
+
+:focus-visible {
+  outline: 2px solid var(--geo-blue);
+  outline-offset: 2px;
+}
+
+/* --- tablet and phone --------------------------------------------------- */
+
 @media (max-width: 1023px) {
   .app-main {
     display: flex;
     flex-direction: column;
     height: auto;
+    padding: 0;
+    gap: 0;
+  }
+
+  .sidebar {
+    display: contents;
   }
 
   .map-area {
     height: 60vh;
     min-height: 340px;
     border-top: 1px solid var(--line);
-  }
-
-  .sidebar {
-    height: auto;
-    overflow: visible;
-    border-right: 0;
-  }
-}
-
-@media (max-width: 640px) {
-  .app-header {
-    gap: 12px;
-    padding: 0 16px;
-  }
-
-  .app-nav {
-    display: none;
-  }
-
-  .sidebar {
-    padding: 12px;
-  }
-}
-
-/* ---- refinements -------------------------------------------------------- */
-
-/* The map fills its area edge to edge. */
-.map-area .map-panel {
-  height: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.imagery-cell:has(.workspace-intro-overlay) .imagery-empty {
-  display: none;
-}
-
-.workspace-intro-overlay .intro-stages {
-  display: none;
-}
-
-/* The advanced form sits in the sidebar's flow, not in a scrolling box. */
-.advanced {
-  position: static;
-  height: auto;
-  overflow: visible;
-  background: transparent;
-  border: 0;
-}
-
-.advanced .panel {
-  padding: 16px;
-  border: 1px solid var(--line);
-  box-shadow: var(--elev-2);
-}
-
-/* Show a panel only when it has something to say. */
-.pipeline-strip:has(.pipeline-state[data-state="idle"]) {
-  display: none;
-}
-
-.observation-panel[data-empty]:not(:has(button)) {
-  display: none;
-}
-
-/* Header: one status, no repeated labels. */
-.model-selector-label,
-.app-header .model-status {
-  display: none;
-}
-
-.model-selector select {
-  height: 32px;
-  padding: 0 28px 0 10px;
-  font-size: 13px;
-  color: var(--ink-2);
-  background-color: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-}
-
-.backend-status {
-  font-size: 13px;
-  color: var(--ink-3);
-}
-
-/* The question box: a full-width field, the actions under it. */
-.query-row {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-}
-
-.query-input {
-  min-height: 76px;
-  padding: 10px 12px;
-  resize: vertical;
-}
-
-.query-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-}
-
-.query-actions .btn-primary {
-  height: 36px;
-  padding: 0 16px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.query-actions .link-button {
-  font-size: 14px;
-  color: var(--ink-3);
-}
-
-.query-hint {
-  font-size: 13px;
-  color: var(--ink-3);
-}
-
-.example-link {
-  font-size: 13px;
-  color: var(--geo-blue);
-}
-
-.advanced .panel > h2 {
-  margin: 0 0 12px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-/* Progress: heading, then what is happening, then the stages. */
-.pipeline-strip {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-}
-
-.pipeline-strip .pipeline-tail {
-  order: 0;
-  margin-left: 0;
-}
-
-.pipeline-strip .run-running {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-
-.pipeline-strip .stage-flow {
-  font-family: var(--font-body);
-  font-size: 13px;
-}
-
-/* Map notices: one small white card near the top of the map. */
-.map-area .imagery-empty {
-  inset: auto;
-  top: 56px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(420px, calc(100% - 32px));
-  padding: 12px 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 4px 12px rgb(16 24 40 / 0.08);
-}
-
-.map-area .imagery-empty-label {
-  color: var(--ink);
-}
-
-.map-area .imagery-empty-note {
-  color: var(--ink-2);
-}
-
-/* Numbers and ids in the same typeface as the text, aligned as figures. */
-:root {
-  --font-mono: var(--font-body);
-}
-
-body {
-  font-variant-numeric: tabular-nums;
-}
-
-/* The image caption: a small white label on the map. */
-.map-area .imagery-caption {
-  top: 12px;
-  left: 12px;
-  right: auto;
-  max-width: calc(100% - 340px);
-  padding: 6px 10px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
-}
-
-.map-area .imagery-title {
-  font-size: 13px;
-  color: var(--ink);
-}
-
-.map-area .imagery-sub {
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-/* Technical notes stay in the evidence, not on the map or in the progress list. */
-.map-area .map-panel > .hint,
-.pipeline-strip .stage-flow {
-  display: none;
-}
-
-/* Small screens: the question first, the map under it, nothing doubled. */
-@media (max-width: 1023px) {
-  .app-main {
-    padding: 0;
-    gap: 0;
-  }
-
-  .app .map-area .imagery-cell {
-    position: absolute;
-    inset: 0;
-    height: auto;
-    min-height: 0;
-    max-height: none;
-  }
-
-  /* The panels join the page's own column so the map can sit right after
-     the answer instead of after every panel. */
-  .sidebar {
-    display: contents;
-  }
-
-  .sidebar > * {
-    margin: 0 12px 12px;
-  }
-
-  .sidebar > :first-child {
-    margin-top: 12px;
+    border-bottom: 1px solid var(--line);
   }
 
   .query-card { order: 1; }
   .pipeline-strip { order: 2; }
   .answer-panel { order: 3; }
-  .map-area { order: 4; margin-bottom: 12px; }
+  .map-area { order: 4; }
   .observation-panel { order: 5; }
   .evidence-panel { order: 6; }
   .advanced { order: 7; }
 }
 
 @media (max-width: 640px) {
+  .app-header {
+    gap: 16px;
+    padding: 0 20px;
+  }
+
+  .app-nav,
   .app-header .model-selector {
     display: none;
   }
 
-  .app-header {
+  .sidebar .panel,
+  .sidebar .pipeline-strip,
+  .sidebar .query-card,
+  .advanced .panel {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .result-value {
+    font-size: 54px;
+  }
+
+  .layer-cell {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}
+
+/* Advanced search: field labels, not section kickers. */
+.sidebar .advanced .eyebrow,
+.sidebar .advanced .panel > h3,
+.advanced h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+/* Before the first question, only the question is shown beside the map. */
+.sidebar:has(.pipeline-state[data-state="idle"]):has(.evidence-panel > .hint:last-child)
+  :is(.answer-panel, .evidence-panel) {
+  display: none;
+}
+
+.model-selector select {
+  min-width: 230px;
+}
+
+/* "How we know": a quiet note under the answer, not a boxed aside. */
+.how-we-know {
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+  border-left: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* The run summary under the question reads as text, not code. */
+.query-sub {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* Headline type: Aptos Display (or its web fallback) for figures and titles. */
+.result-value,
+.interpretation-headline,
+.app-header h1 {
+  font-family: var(--font-display);
+}
+
+.result-value {
+  font-weight: 600;
+  color: var(--geo-blue);
+}
+
+.app-header h1 {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Evidence in the sidebar: one column - the readout first, then the record -
+   so long scene ids never wrap letter by letter. */
+.sidebar .evidence-body,
+.sidebar .evidence-body[data-single="true"] {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 20px;
+}
+
+.sidebar .evidence-body .index-readout,
+.sidebar .evidence-body .index-readouts {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.sidebar .evidence-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+}
+
+.sidebar .evidence-grid dd {
+  overflow-wrap: anywhere;
+}
+
+.sidebar .evidence-grid dd code,
+.sidebar .evidence-grid dd {
+  font-family: var(--font-body);
+}
+
+.sidebar .how-we-know,
+.what-i-see .how-we-know {
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* Phones: layer buttons along the bottom of the map, the caption at the top,
+   and the intro card inside the map. */
+@media (max-width: 640px) {
+  .layer-bar {
+    top: auto;
+    bottom: 34px;
+    left: 12px;
+    right: auto;
     flex-wrap: nowrap;
+  }
+
+  .map-area .imagery-caption {
+    top: 12px;
+    bottom: auto;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+
+  .workspace-intro-overlay {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    padding: 14px 16px;
+  }
+
+  .workspace-intro-overlay .intro-lead {
+    font-size: 16px;
+  }
+
+  .workspace-intro-overlay .intro-note {
+    display: none;
   }
 }
