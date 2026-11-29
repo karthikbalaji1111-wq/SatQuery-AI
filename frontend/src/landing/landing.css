@@ -1,826 +1,747 @@
-/* ==========================================================================
-   SatQuery AI — landing page
-   ==========================================================================
-   Editorial, not SaaS. The page is mostly dark because the subject is space,
-   but it is dark like a printed page at night rather than like a dashboard:
-   no glass, no glow, no gradient blobs, no card grid. Hierarchy comes from
-   type size and whitespace, and the one bright object on screen is the planet.
-   ========================================================================== */
+/* SatQuery landing page. Modelled on Earth-observation company sites
+   (Copernicus Data Space, Planet, Esri): Aptos type, white sections, cool greys,
+   one navy brand colour and a real Sentinel-2 image as the hero. */
 
 :root {
-  --space: #05070c;
-  --space-2: #0a0f18;
-  --ink: #f2f5f8;
-  --ink-2: #b9c4d0;
-  --ink-3: #8b97a6;
-  --line: rgb(255 255 255 / 0.12);
-  --line-soft: rgb(255 255 255 / 0.07);
-  --blue: #7fb4e8;
-  --cyan: #86d9e0;
-  --green: #86c9a0;
-  --sun: #f0c48a;
+  --ink: #0b1b33;
+  --ink-2: #334155;
+  --ink-3: #64748b;
+  --rule: #e2e8f0;
+  --rule-strong: #cbd5e1;
+  --paper: #ffffff;
+  --paper-tint: #f3f6fa;
+  --accent: #0a4393;
+  --accent-ink: #08336f;
 
-  --font: "Aptos Display", "Aptos", "Segoe UI", system-ui, -apple-system,
-    "Helvetica Neue", sans-serif;
-  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  /* Aptos where the visitor has it (Microsoft Office installs it);
+     Hanken Grotesk, a close free web font, everywhere else. */
+  --display: "Aptos Display", "Aptos", "Hanken Grotesk", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --sans: "Aptos", "Hanken Grotesk", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+  color-scheme: light;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 html {
-  /* Native scrolling, untouched. Smooth behaviour is left off deliberately:
-     the camera easing already provides the smoothness, and doing both makes
-     anchor jumps feel sluggish. */
-  background: var(--space);
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  background: var(--space);
-  color: var(--ink);
-  font-family: var(--font);
+  font-family: var(--sans);
   font-size: 17px;
   line-height: 1.6;
+  color: var(--ink);
+  background: var(--paper);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  text-rendering: optimizeLegibility;
 }
 
-/* --------------------------------------------------------------- 3D stage */
-
-.earth-stage {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
+h1,
+h2,
+h3,
+p,
+figure,
+blockquote,
+dl,
+dd,
+ol {
+  margin: 0;
 }
 
-.earth-canvas,
-.earth-canvas canvas {
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+}
+
+.lp-wrap {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+/* --- masthead ----------------------------------------------------------- */
+
+.lp-masthead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.lp-masthead-inner {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  height: 64px;
+}
+
+.lp-wordmark {
+  font-family: var(--sans);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.lp-wordmark-small {
+  font-size: 20px;
+}
+
+.lp-nav {
+  display: flex;
+  gap: 28px;
+  margin-right: auto;
+}
+
+.lp-nav a {
+  font-size: 15px;
+  color: var(--ink-3);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.lp-nav a:hover {
+  color: var(--ink);
+}
+
+/* --- shared pieces ------------------------------------------------------ */
+
+.lp-kicker {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.lp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 24px;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 500;
+  color: #ffffff;
+  text-decoration: none;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.lp-button:hover {
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
+}
+
+.lp-button-small {
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.lp-textlink {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 0.15s ease;
+}
+
+.lp-textlink:hover {
+  text-decoration-color: var(--ink);
+}
+
+.lp-button:focus-visible,
+.lp-textlink:focus-visible,
+.lp-nav a:focus-visible,
+.lp-wordmark:focus-visible,
+.lp-footer a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* --- hero: a real Sentinel-2 image, text over the sea ------------------ */
+
+.lp-hero {
+  position: relative;
+  min-height: min(78vh, 720px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: #0b1b33;
+  color: #ffffff;
+}
+
+.lp-hero-image {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
+  object-fit: cover;
+  object-position: 30% 50%;
 }
 
-.earth-canvas {
-  opacity: 0;
-  transition: opacity 900ms ease;
-}
-
-.earth-canvas[data-ready="true"] {
-  opacity: 1;
-}
-
-/* Present from first paint, and the whole visual when WebGL is unavailable.
-   A dim off-centre disc reads as a planet edge rather than as a loading
-   spinner, so nothing ever looks broken. */
-.earth-fallback {
+/* Darkens the sea side so the text stays readable; the coast stays clear. */
+.lp-hero-shade {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(
-      62% 62% at 34% 46%,
-      rgb(38 68 110 / 0.55) 0%,
-      rgb(14 26 46 / 0.5) 42%,
-      transparent 68%
-    ),
-    radial-gradient(120% 90% at 50% 0%, #0a1220 0%, var(--space) 62%);
-  opacity: 1;
-  transition: opacity 700ms ease;
+  background: linear-gradient(
+    90deg,
+    rgb(11 27 51 / 0) 0%,
+    rgb(11 27 51 / 0.15) 35%,
+    rgb(11 27 51 / 0.78) 62%,
+    rgb(11 27 51 / 0.9) 100%
+  );
 }
 
-.earth-fallback[data-hidden="true"] {
-  opacity: 0;
+.lp-hero-inner {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 80px;
+  padding-bottom: 96px;
 }
 
-/* ----------------------------------------------------------- chrome/nav */
+.lp-hero-text {
+  max-width: 540px;
+}
 
-.skip-link {
+.lp-kicker-light {
+  color: #9cc3f5;
+}
+
+.lp-hero h1 {
+  margin-top: 16px;
+  font-family: var(--display);
+  font-size: clamp(40px, 4.6vw, 60px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.lp-standfirst {
+  margin-top: 22px;
+  font-size: 19px;
+  line-height: 1.55;
+  color: rgb(255 255 255 / 0.86);
+}
+
+.lp-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 36px;
+}
+
+.lp-button-light {
+  color: var(--ink);
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+.lp-button-light:hover {
+  color: var(--ink);
+  background: #e6eef8;
+  border-color: #e6eef8;
+}
+
+.lp-button-outline {
+  color: #ffffff;
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.7);
+}
+
+.lp-button-outline:hover {
+  background: rgb(255 255 255 / 0.12);
+  border-color: #ffffff;
+}
+
+.lp-hero .lp-meta {
+  margin-top: 18px;
+  font-size: 14px;
+  color: rgb(255 255 255 / 0.7);
+}
+
+.lp-hero-credit {
   position: absolute;
-  left: -9999px;
-  top: 0;
-  z-index: 20;
-  padding: 10px 16px;
-  background: var(--ink);
-  color: var(--space);
+  left: 24px;
+  bottom: 16px;
+  max-width: 60%;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: rgb(255 255 255 / 0.9);
+  background: rgb(11 27 51 / 0.6);
+}
+
+.lp-hero a:focus-visible {
+  outline-color: #ffffff;
+}
+
+/* --- figures row -------------------------------------------------------- */
+
+.lp-figures {
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule);
+  padding: 40px 0 28px;
+}
+
+.lp-figures-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lp-stat {
+  padding: 0 32px;
+  border-left: 1px solid var(--rule);
+}
+
+.lp-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.lp-stat-value {
+  margin-top: 10px;
+  font-family: var(--display);
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--accent);
+}
+
+.lp-stat-unit {
+  margin-left: 10px;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+
+.lp-stat-caption {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+.lp-figures-note {
+  margin-top: 28px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* --- sections ----------------------------------------------------------- */
+
+.lp-section {
+  padding: 96px 0;
+}
+
+.lp-section-tint {
+  background: var(--paper-tint);
+}
+
+.lp-section-rule {
+  border-top: 1px solid var(--rule);
+}
+
+.lp-section-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 72px;
+}
+
+.lp-section-head h2 {
+  margin-top: 14px;
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.lp-section-head-wide {
+  max-width: 640px;
+}
+
+.lp-section-lead {
+  margin-top: 16px;
+  font-size: 17px;
+  color: var(--ink-3);
+}
+
+h3 {
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+/* Capabilities: a numbered list with rules, not a card grid. */
+.lp-list {
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.lp-list li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.lp-list-num {
+  font-family: var(--sans);
+  font-size: 22px;
+  color: var(--accent);
+  font-variant-numeric: lining-nums;
+}
+
+.lp-list p {
+  margin-top: 4px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+
+/* Method: four columns joined by a rule. */
+.lp-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 48px;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-steps li {
+  padding-top: 20px;
+  border-top: 2px solid var(--ink);
+}
+
+.lp-step-num {
+  display: block;
+  font-family: var(--sans);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: lining-nums;
+}
+
+.lp-steps h3 {
+  margin-top: 16px;
+}
+
+.lp-steps p {
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+
+/* Principles: a pull quote beside two short notes. */
+.lp-principles {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 72px;
+  align-items: start;
+}
+
+.lp-pull {
+  padding: 28px 0;
+  font-family: var(--sans);
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+  text-wrap: balance;
+}
+
+.lp-principles-list {
+  display: grid;
+  gap: 32px;
+  padding-top: 28px;
+}
+
+.lp-principles-list p {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+
+/* Sources: a definition list. */
+.lp-sources {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.lp-sources > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.lp-sources dt {
   font-weight: 600;
 }
 
-.skip-link:focus {
-  left: 16px;
-  top: 16px;
+.lp-sources dd {
+  color: var(--ink-2);
 }
 
-.landing-header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+.lp-sources-note {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+/* Closing */
+.lp-closing {
+  padding: 80px 0;
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.lp-closing-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 18px 40px;
-  /* Not a solid bar - the planet should still read through - but enough of a
-     falloff that the wordmark never lands on a bright limb or collides with
-     a chapter scrolling underneath it. */
-  /* Opaque where the wordmark and nav actually sit, then falling away. An
-     earlier softer ramp let chapter text scroll through it and collide with
-     the wordmark - measured at three scroll positions, not guessed. */
-  background: linear-gradient(
-    180deg,
-    rgb(5 7 12 / 1) 0%,
-    rgb(5 7 12 / 1) 62%,
-    rgb(5 7 12 / 0.78) 82%,
-    transparent 100%
-  );
-}
-
-.wordmark {
-  font-size: 17px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-}
-
-.wordmark span {
-  color: var(--blue);
-}
-
-.landing-header nav {
-  display: flex;
-  align-items: center;
-  gap: 26px;
-}
-
-.landing-header a {
-  color: var(--ink-2);
-  font-size: 14px;
-  text-decoration: none;
-}
-
-.landing-header a:hover {
-  color: var(--ink);
-}
-
-.nav-cta {
-  padding: 7px 15px;
-  border: 1px solid var(--line);
-  color: var(--ink) !important;
-}
-
-.nav-cta:hover {
-  border-color: rgb(255 255 255 / 0.34);
-}
-
-/* ------------------------------------------------------------- chapters */
-
-main {
-  position: relative;
-  z-index: 1;
-}
-
-.chapter {
-  /* Positioned so the readability scrim below is scoped to THIS chapter.
-     Without it the scrim resolves against `main` and each of the seven
-     chapters paints a full-page wash over the canvas - which is exactly what
-     happened, and it hid the planet completely. */
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 100svh;
-  padding: 96px 40px;
-}
-
-.chapter[data-align="right"] {
-  justify-content: flex-end;
-}
-
-.chapter[data-align="centre"] {
-  justify-content: center;
-  text-align: center;
-}
-
-.chapter-inner {
-  max-width: 620px;
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 800ms ease, transform 800ms ease;
-}
-
-.chapter[data-shown="true"] .chapter-inner {
-  opacity: 1;
-  transform: none;
-}
-
-/* A readable ground behind text that sits over the planet. Not a card: no
-   border, no radius, no blur - just enough falloff that type never fights
-   a coastline. */
-.chapter[data-align="left"] .chapter-inner,
-.chapter[data-align="right"] .chapter-inner {
-  padding: 4px 0;
-}
-
-.chapter::before {
-  content: "";
-  position: absolute;
-  /* Extended past the chapter and feathered top and bottom. Each scrim is a
-     box, so with hard edges the seam between two chapters drew a visible
-     rectangle straight across the planet. Overlapping and fading them means
-     the backdrop reads as one continuous shot, which is the whole point. */
-  inset: -14vh 0;
-  pointer-events: none;
-  z-index: -1;
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    transparent 0%,
-    #000 14%,
-    #000 86%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    180deg,
-    transparent 0%,
-    #000 14%,
-    #000 86%,
-    transparent 100%
-  );
-}
-
-/* Held near-opaque across the whole text column, then falling away fast.
-   An earlier, gentler version let headlines land on a lit coastline, which is
-   the one thing this page cannot afford: the planet is the backdrop and the
-   words are the point. */
-.chapter[data-align="left"]::before {
-  background: linear-gradient(
-    95deg,
-    rgb(5 7 12 / 0.95) 0%,
-    rgb(5 7 12 / 0.93) 36%,
-    rgb(5 7 12 / 0.66) 54%,
-    transparent 74%
-  );
-}
-
-.chapter[data-align="right"]::before {
-  background: linear-gradient(
-    265deg,
-    rgb(5 7 12 / 0.95) 0%,
-    rgb(5 7 12 / 0.93) 36%,
-    rgb(5 7 12 / 0.66) 54%,
-    transparent 74%
-  );
-}
-
-.chapter[data-align="centre"]::before {
-  /* Lighter than the side scrims on purpose: the closing type is large and
-     bold enough to hold at lower contrast, and this frame is the emotional
-     payoff - burying the planet under it would waste the one moment the page
-     has been travelling toward. */
-  background: radial-gradient(
-    76% 66% at 50% 46%,
-    rgb(5 7 12 / 0.74) 0%,
-    rgb(5 7 12 / 0.58) 46%,
-    rgb(5 7 12 / 0.26) 72%,
-    transparent 92%
-  );
-}
-
-/* ----------------------------------------------------------- typography */
-
-h1,
-h2,
-h3 {
-  margin: 0 0 18px;
-  font-weight: 600;
-  letter-spacing: -0.028em;
-  line-height: 1.08;
-}
-
-.hero-title {
-  font-size: clamp(40px, 6.2vw, 76px);
-  margin-bottom: 24px;
-}
-
-h2 {
-  font-size: clamp(30px, 3.9vw, 48px);
-  margin-bottom: 20px;
-}
-
-h3 {
-  font-size: 19px;
-  letter-spacing: -0.012em;
-  margin-bottom: 4px;
-}
-
-p {
-  margin: 0 0 16px;
-  color: var(--ink-2);
-}
-
-.lede {
-  font-size: clamp(16px, 1.5vw, 19px);
-  color: var(--ink-2);
-  max-width: 52ch;
-}
-
-.close-title {
-  font-size: clamp(34px, 5vw, 62px);
-}
-
-/* One editorial voice, used four times in the whole page. Italic and quiet:
-   an annotation in the margin, not a pull quote. */
-.aside {
-  margin-top: 28px;
-  padding-left: 14px;
-  border-left: 1px solid var(--line);
-  color: var(--ink-3);
-  font-size: 15px;
-  font-style: italic;
-  letter-spacing: 0.004em;
-}
-
-.fineprint {
-  color: var(--ink-3);
-  font-size: 13.5px;
-  line-height: 1.55;
-}
-
-/* ------------------------------------------------------------------ CTA */
-
-.cta-row {
-  display: flex;
+  gap: 32px;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 30px;
 }
 
-.cta {
-  display: inline-block;
-  padding: 13px 26px;
-  font-size: 15px;
-  font-weight: 550;
-  text-decoration: none;
-  transition: background 160ms ease, border-color 160ms ease;
+.lp-closing h2 {
+  font-size: clamp(32px, 4vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #ffffff;
 }
 
-.cta-primary {
-  background: var(--ink);
-  color: var(--space);
-}
-
-.cta-primary:hover {
+.lp-closing .lp-button {
+  color: var(--ink);
   background: #ffffff;
+  border-color: #ffffff;
 }
 
-.cta-secondary {
-  border: 1px solid var(--line);
-  color: var(--ink);
+.lp-closing .lp-button:hover {
+  background: #e8f1ef;
+  border-color: #e8f1ef;
 }
 
-.cta-secondary:hover {
-  border-color: rgb(255 255 255 / 0.36);
+.lp-closing .lp-button:focus-visible {
+  outline-color: #ffffff;
 }
 
-.scroll-cue {
-  margin-top: 54px;
-  color: var(--ink-3);
-  font-size: 13px;
-  letter-spacing: 0.06em;
-}
-
-.scroll-cue span {
-  margin-right: 8px;
-}
-
-/* ---------------------------------------------------------------- lists */
-
-.plain-list {
-  margin: 22px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.plain-list li {
-  padding: 11px 0;
-  border-top: 1px solid var(--line-soft);
-  color: var(--ink-2);
-  font-size: 15.5px;
-}
-
-.plain-list strong {
-  color: var(--ink);
-  font-weight: 550;
-}
-
-/* Pipeline: a numbered sequence with a rule running down it, so it reads as
-   one path rather than six tiles. */
-.pipeline {
-  margin: 26px 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: none;
-}
-
-.pipeline li {
-  display: grid;
-  grid-template-columns: 34px 1fr;
-  gap: 2px 14px;
-  padding: 13px 0 13px 0;
-  border-left: 1px solid var(--line);
-  padding-left: 20px;
-  margin-left: 6px;
-  position: relative;
-}
-
-.pipeline li::before {
-  content: "";
-  position: absolute;
-  left: -3.5px;
-  top: 20px;
-  width: 6px;
-  height: 6px;
-  background: var(--blue);
-}
-
-.pipeline-index {
-  grid-row: span 2;
-  color: var(--ink-3);
-  font-family: var(--mono);
-  font-size: 12px;
-  padding-top: 3px;
-}
-
-.pipeline-step {
-  color: var(--ink);
-  font-size: 16.5px;
-  font-weight: 550;
-}
-
-.pipeline-detail {
-  color: var(--ink-3);
+/* Footer */
+.lp-footer {
+  padding: 28px 0 36px;
   font-size: 14px;
-  line-height: 1.5;
-}
-
-/* -------------------------------------------------------------- sensors */
-
-.sensors {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 34px;
-  margin-top: 26px;
-}
-
-.sensor h3 {
-  color: var(--ink);
-}
-
-.sensor-kind {
-  color: var(--cyan);
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.03em;
-  margin-bottom: 12px;
-}
-
-.sensor p {
-  font-size: 14.5px;
-}
-
-.indices {
-  margin: 14px 0;
-}
-
-.indices > div {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  padding: 6px 0;
-  border-top: 1px solid var(--line-soft);
-}
-
-.indices dt {
-  color: var(--green);
-  font-weight: 600;
-  font-size: 14px;
-  min-width: 52px;
-}
-
-.indices dd {
-  margin: 0;
   color: var(--ink-3);
-  font-size: 13.5px;
 }
 
-/* The capability boundary. Amber, because it is a caveat - and stated in the
-   same visual language the product itself uses for limitations. */
-.boundary {
-  padding: 11px 13px;
-  border-left: 2px solid var(--sun);
-  background: rgb(240 196 138 / 0.06);
-  color: var(--ink-2);
-  font-size: 13.5px;
-}
-
-.boundary strong {
-  color: var(--sun);
-  font-weight: 600;
-}
-
-/* ------------------------------------------------------------ questions */
-
-.questions {
-  margin: 26px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.questions li {
-  padding: 18px 0;
-  border-top: 1px solid var(--line-soft);
-}
-
-.question-ask {
-  margin: 0 0 6px;
-  color: var(--ink);
-  font-size: clamp(18px, 2.1vw, 23px);
-  letter-spacing: -0.015em;
-}
-
-.question-answer {
+.lp-footer-inner {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  margin: 0;
+  gap: 24px;
 }
 
-.question-index {
-  color: var(--green);
-  font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.question-note {
-  color: var(--ink-3);
-  font-size: 13.5px;
-}
-
-/* --------------------------------------------------------------- trail */
-
-.trail {
-  margin: 24px 0 0;
-  padding: 0 0 0 1px;
-  list-style: none;
-  counter-reset: trail;
-}
-
-.trail li {
-  position: relative;
-  padding: 9px 0 9px 26px;
-  color: var(--ink-2);
-  font-size: 15.5px;
-  border-left: 1px solid var(--line);
-}
-
-.trail li::before {
-  content: "";
-  position: absolute;
-  left: -3.5px;
-  top: 17px;
-  width: 6px;
-  height: 6px;
-  background: var(--cyan);
-}
-
-.trail li:last-child {
+.lp-footer-inner .lp-wordmark {
   color: var(--ink);
-  font-weight: 550;
 }
 
-.export-figure {
-  margin: 28px 0 0;
+.lp-footer a {
+  margin-left: auto;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--rule);
 }
 
-.export-figure figcaption {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-bottom: 10px;
+.lp-footer a:hover {
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 550;
 }
 
-.figure-note {
-  color: var(--ink-3);
-  font-size: 12.5px;
-  font-weight: 400;
-}
-
-.export-figure pre {
-  margin: 0;
-  padding: 16px 18px;
-  border: 1px solid var(--line-soft);
-  background: rgb(255 255 255 / 0.025);
-  overflow-x: auto;
-}
-
-.export-figure code {
-  color: var(--ink-2);
-  font-family: var(--mono);
-  font-size: 12.5px;
-  line-height: 1.65;
-  white-space: pre;
-}
-
-/* -------------------------------------------------------------- footer */
-
-.landing-footer {
-  position: relative;
-  z-index: 1;
-  padding: 46px 40px 60px;
-  border-top: 1px solid var(--line-soft);
-  background: var(--space);
-}
-
-.landing-footer p {
-  margin: 0 0 6px;
-  color: var(--ink-3);
-  font-size: 13px;
-}
-
-.credits {
-  color: rgb(139 151 166 / 0.7);
-  font-size: 12px;
-}
-
-/* ---------------------------------------------------------------- focus */
-
-a:focus-visible,
-.cta:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
-}
-
-/* ----------------------------------------------------------- responsive */
-
-@media (max-width: 1100px) {
-  .sensors {
-    grid-template-columns: 1fr;
-    gap: 26px;
+/* Entry motion: the hero settles in once, quietly. */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-hero-text > * {
+    animation: lp-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
+
+  .lp-hero-text > :nth-child(2) {
+    animation-delay: 0.06s;
+  }
+
+  .lp-hero-text > :nth-child(3) {
+    animation-delay: 0.12s;
+  }
+
+  .lp-hero-text > :nth-child(n + 4) {
+    animation-delay: 0.18s;
+  }
+
 }
 
-@media (max-width: 860px) {
-  .landing-header {
-    padding: 14px 20px;
-    /* Nearly solid here. There is no spare width on a phone, so chapter text
-       scrolls directly under the wordmark and a soft gradient let the two
-       overlap illegibly. */
-    /* Fully opaque where the wordmark and CTA sit, matching desktop. At 0.98
-       a chapter heading scrolling underneath was still legible through it -
-       caught at 390px, where there is no spare width to hide the collision. */
-    background: linear-gradient(
-      180deg,
-      rgb(5 7 12 / 1) 0%,
-      rgb(5 7 12 / 1) 74%,
-      rgb(5 7 12 / 0.8) 90%,
-      transparent 100%
-    );
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
-  .landing-header nav {
-    gap: 16px;
-  }
-  .landing-header nav a:not(.nav-cta) {
-    display: none;
-  }
-  .chapter {
-    padding: 80px 20px;
-    /* On a phone the planet is behind the text at all times, so every chapter
-       gets the same readable ground rather than a directional one. */
-    justify-content: flex-start;
-    text-align: left;
-  }
-  .chapter[data-align="right"],
-  .chapter[data-align="centre"] {
-    justify-content: flex-start;
-    text-align: left;
-  }
-  .chapter::before,
-  .chapter[data-align="right"]::before,
-  .chapter[data-align="centre"]::before {
-    background: linear-gradient(
-      180deg,
-      rgb(5 7 12 / 0.72) 0%,
-      rgb(5 7 12 / 0.86) 40%,
-      rgb(5 7 12 / 0.72) 100%
-    );
-  }
-  .chapter-inner {
-    max-width: none;
-  }
-  .landing-footer {
-    padding: 34px 20px 44px;
-  }
-}
 
-/* ------------------------------------------------------- reduced motion */
-
-@media (prefers-reduced-motion: reduce) {
-  /* Content appears rather than animating in. The 3D scene holds its opening
-     pose (handled in EarthCanvas), so the Earth is still there - it simply
-     does not move with the page. */
-  .chapter-inner {
+  to {
     opacity: 1;
     transform: none;
-    transition: none;
-  }
-  .earth-canvas,
-  .earth-fallback {
-    transition: none;
-  }
-  * {
-    scroll-behavior: auto !important;
   }
 }
 
-/* The real product, shown as evidence rather than as decoration.
-   A hairline frame and a caption - no device mockup, no perspective tilt, no
-   drop shadow pretending to be a laptop. The screenshot has to look like a
-   record of something that happened, because that is what it is. */
-.product-shot {
-  margin: 34px 0 0;
+/* --- tablet ------------------------------------------------------------- */
+
+@media (max-width: 960px) {
+  .lp-section-grid,
+  .lp-principles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+
+
+  .lp-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 40px;
+  }
+
+  .lp-section {
+    padding: 72px 0;
+  }
 }
 
-.product-shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line-soft);
-  background: var(--space-2);
-}
+/* --- phone -------------------------------------------------------------- */
 
-.product-shot figcaption {
-  margin-top: 9px;
-  color: var(--ink-3);
-  font-size: 12.5px;
-  line-height: 1.5;
-}
+@media (max-width: 640px) {
+  body {
+    font-size: 16px;
+  }
 
-/* ==========================================================================
-   Landing polish
-   --------------------------------------------------------------------------
-   The page's editorial voice, the chapter scrims and the planet are left
-   exactly as they were - they are the strongest thing in the product. What
-   changes here is the primary call to action, which was a flat near-white
-   slab: it now carries the same accent identity as the workspace's primary
-   action, so arriving in the app is continuous rather than a jump.
-   ========================================================================== */
+  .lp-wrap {
+    padding: 0 20px;
+  }
 
-.cta-primary {
-  background: linear-gradient(180deg, var(--cyan), var(--blue));
-  color: var(--space);
-  border: 1px solid rgb(134 217 224 / 0.5);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.25) inset,
-    0 14px 30px -18px rgb(134 217 224 / 0.8);
-  transition:
-    filter 160ms ease,
-    box-shadow 160ms ease;
-}
+  .lp-nav {
+    display: none;
+  }
 
-.cta-primary:hover {
-  background: linear-gradient(180deg, var(--cyan), var(--blue));
-  filter: brightness(1.07);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.32) inset,
-    0 16px 34px -18px rgb(134 217 224 / 0.95);
-}
+  .lp-masthead-inner {
+    justify-content: space-between;
+  }
 
-/* The secondary action should read as the quieter twin, not as a disabled
-   control: one hairline brighter on hover, nothing else. */
-.cta-secondary:hover {
-  border-color: rgb(134 217 224 / 0.45);
-  color: var(--ink);
-}
+  .lp-hero {
+    padding: 44px 0 48px;
+  }
 
-/* Keyboard users get the same ring the workspace uses. */
-.cta:focus-visible,
-.nav-cta:focus-visible,
-.landing-header a:focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: 3px;
-}
+  .lp-standfirst {
+    font-size: 19px;
+  }
 
-.hero-title {
-  letter-spacing: -0.03em;
+  .lp-figures-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-stat,
+  .lp-stat:first-child {
+    padding: 20px 0;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .lp-stat:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .lp-stat-value {
+    font-size: 46px;
+  }
+
+  .lp-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-sources > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .lp-footer-inner {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .lp-footer a {
+    margin-left: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cta-primary,
-  .cta-secondary {
-    transition: none;
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Phones and narrow tablets: the text covers the whole image, so the image
+   is darkened evenly and framed on the sea. */
+@media (max-width: 760px) {
+  .lp-hero {
+    min-height: 0;
+  }
+
+  .lp-hero-image {
+    object-position: 75% 50%;
+  }
+
+  .lp-hero-shade {
+    background: rgb(11 27 51 / 0.72);
+  }
+
+  .lp-hero-inner {
+    justify-content: flex-start;
+    padding-top: 56px;
+    padding-bottom: 88px;
+  }
+
+  .lp-hero-credit {
+    left: 20px;
+    right: 20px;
+    max-width: none;
   }
 }

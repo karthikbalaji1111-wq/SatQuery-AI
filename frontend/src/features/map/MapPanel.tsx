@@ -200,23 +200,18 @@ const createMapLibreMap: MapFactory = ({ container }) => {
           id: "basemap",
           type: "raster",
           source: "basemap",
-          // Desaturated toward grey so the basemap reads as cartographic
-          // GROUND beneath Earth-observation data rather than as a navigation
-          // map - but NOT bleached. An earlier pass lifted the black point to
-          // 0.42, which flattened coastlines and road structure into a pale
-          // wash and made the viewport look empty; the ground still has to be
-          // readable for the footprint and the overlays to mean anything.
-          // Saturation alone keeps the imagery the only richly coloured thing
-          // on screen, so the contrast is left near neutral.
+          // A light, muted street map: mostly desaturated so the satellite
+          // imagery stays the only richly coloured thing on screen, but
+          // bright and readable as an ordinary map.
           //
           // Applied as per-layer raster paint, never as a CSS filter on the
           // container: a filter would also wash out the satellite imagery and
           // the index overlays drawn on top, which are the actual measurements.
           paint: {
-            "raster-saturation": -1,
-            "raster-brightness-min": 0.02,
-            "raster-brightness-max": 0.34,
-            "raster-contrast": -0.05,
+            "raster-saturation": -0.7,
+            "raster-brightness-min": 0,
+            "raster-brightness-max": 1,
+            "raster-contrast": 0,
           },
         },
       ],
@@ -382,18 +377,18 @@ export function MapPanel({
           ];
     syncFootprintOutline(map, rgbCorners ?? frameTo ?? aoiRing, locator);
 
-    // With a raster the basemap sinks to a quiet ground so the imagery is the
-    // only bright thing on screen; without one it is the only geography there
-    // is, so it lifts back to legible. Per-layer paint, never a CSS filter.
+    // With a raster the basemap dims slightly so the imagery stands out;
+    // without one it is shown at full brightness. Per-layer paint, never a
+    // CSS filter.
     map.setPaintProperty(
       "basemap",
       "raster-brightness-max",
-      locator ? 0.99 : frameTo ? 0.44 : 0.72,
+      locator ? 1 : frameTo ? 0.85 : 1,
     );
     map.setPaintProperty(
       "basemap",
       "raster-contrast",
-      locator ? -0.05 : frameTo ? -0.05 : 0.05,
+      0,
     );
 
     if (locator && aoi) {

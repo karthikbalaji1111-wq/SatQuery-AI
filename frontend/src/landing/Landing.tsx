@@ -1,390 +1,274 @@
 /**
- * The landing page: seven chapters scrolling over one continuous world.
+ * The landing page, set like a short editorial feature.
  *
- * The 3D scene is a backdrop. Every claim, every step of the pipeline and every
- * capability boundary is written here in ordinary HTML, so the page is complete
- * with the canvas switched off, animation disabled, or JavaScript failing to
- * load the planet. Nothing is communicated by motion alone.
- *
- * The copy is held to what the system actually does. Sentinel-1 appears as
- * provider-processed RTC imagery, indices are named rather than classifications,
- * and there are no metrics, customers or claims that would need a footnote.
+ * Everything on it is real: the image is a Sentinel-2 scene fetched through
+ * SatQuery's own imagery endpoint, and every figure is a measurement the live
+ * service returned. Nothing is illustrated or invented.
  */
 
-import { useEffect, useRef, useState } from "react";
+const FIGURES = [
+  {
+    kicker: "Water index",
+    value: "+0.1466",
+    unit: "NDWI",
+    caption: "Marina Beach, Chennai · 4 January 2025",
+  },
+  {
+    kicker: "Vegetation index",
+    value: "+0.5204",
+    unit: "NDVI",
+    caption: "Cubbon Park, Bengaluru · 8 December 2024",
+  },
+  {
+    kicker: "Radar backscatter",
+    value: "−5.44",
+    unit: "dB, VV",
+    caption: "Marina Beach, Chennai · 11 January 2025",
+  },
+];
 
-import { EarthCanvas } from "./EarthCanvas";
+const MEASURES = [
+  {
+    title: "Vegetation",
+    text: "How green an area is, from the vegetation index (NDVI) of a Sentinel-2 image.",
+  },
+  {
+    title: "Water",
+    text: "The water signal of lakes, coasts and rivers, from the water index (NDWI).",
+  },
+  {
+    title: "Built-up area",
+    text: "How built-up a neighbourhood looks, from the built-up index (NDBI).",
+  },
+  {
+    title: "Radar",
+    text: "Sentinel-1 radar backscatter, which sees through cloud and works at night.",
+  },
+  {
+    title: "Change between two dates",
+    text: "Water, vegetation or built-up area for the same place in two periods.",
+  },
+  {
+    title: "Whole cities",
+    text: "Areas up to about 45 km across, read at the full 10 m resolution.",
+  },
+];
 
-/** Reveals a section once it has genuinely entered the viewport. */
-function useReveal<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    if (!("IntersectionObserver" in window)) {
-      setShown(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        // One-way: content that fades back out on scroll-up is irritating to
-        // re-read and hostile to anyone scrubbing back for a detail.
-        if (entry.isIntersecting) {
-          setShown(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "-12% 0px -12% 0px" },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, shown };
-}
+const STEPS = [
+  {
+    title: "You ask",
+    text: "A question with a place and a month, written the way you would say it.",
+  },
+  {
+    title: "It finds the image",
+    text: "The place is located and the clearest Sentinel image for that time is chosen.",
+  },
+  {
+    title: "It checks the pixels",
+    text: "Cloud, shadow and missing data are masked; the values are verified before use.",
+  },
+  {
+    title: "It measures and explains",
+    text: "The answer is computed from the image, and every number is traced back to it.",
+  },
+];
 
-function Chapter({
-  id,
-  align = "left",
-  children,
-}: {
-  id: string;
-  align?: "left" | "right" | "centre";
-  children: React.ReactNode;
-}) {
-  const { ref, shown } = useReveal<HTMLElement>();
+function Wordmark() {
   return (
-    <section
-      id={id}
-      ref={ref}
-      className="chapter"
-      data-align={align}
-      data-shown={shown}
-    >
-      <div className="chapter-inner">{children}</div>
-    </section>
+    <a className="lp-wordmark" href="/" aria-label="SatQuery home">
+      SatQuery
+    </a>
   );
 }
 
-/** A quiet editorial aside. Used sparingly - four times in the whole page. */
-function Aside({ children }: { children: React.ReactNode }) {
-  return <p className="aside">{children}</p>;
-}
-
-const PIPELINE = [
-  { step: "Your question", detail: "Plain language. No syntax to learn." },
-  { step: "Location + time", detail: "Geocoded to an area of interest and a date window." },
-  { step: "Satellite data", detail: "Scenes discovered in the Sentinel catalog, selected deterministically." },
-  { step: "Deterministic analysis", detail: "Spectral indices computed from the raster itself." },
-  // Optional: the workspace runs this only when an AI model is selected - the
-  // standard workflow measures and never calls one. "Every time" must not
-  // include a step that does not run every time.
-  { step: "Visual observation", detail: "Optional: with an AI model selected, a vision-language model describes what is visible." },
-  { step: "Grounded answer", detail: "Checked against the evidence before you see it." },
-];
-
-const QUESTIONS = [
-  // Phrased as the workspace answers it: "visible" asks for a vision model,
-  // which the standard workflow does not run.
-  { ask: "How much surface water is there?", answers: "NDWI", note: "water-like response" },
-  { ask: "What is the vegetation condition?", answers: "NDVI", note: "vegetation-like response" },
-  { ask: "Analyse the built-up area.", answers: "NDBI", note: "built-up / bare response" },
-  { ask: "How has water changed over time?", answers: "Temporal NDWI", note: "earlier vs later" },
-];
-
-const TRAIL = [
-  "Question",
-  "Scene + location",
-  "Bands + measurements",
-  "Visual observation",
-  "Grounding checks",
-  "Final answer",
-];
-
 export function Landing() {
   return (
-    <>
-      <EarthCanvas />
-
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-
-      <header className="landing-header">
-        <span className="wordmark">
-          SatQuery<span aria-hidden="true">AI</span>
-        </span>
-        <nav aria-label="Landing sections">
-          <a href="#pipeline">How it works</a>
-          <a href="#multimodal">Data</a>
-          <a href="#evidence">Evidence</a>
-          <a className="nav-cta" href="/app">
+    <div className="lp">
+      <header className="lp-masthead">
+        <div className="lp-wrap lp-masthead-inner">
+          <Wordmark />
+          <nav className="lp-nav" aria-label="Main">
+            <a href="#measures">What it measures</a>
+            <a href="#method">Method</a>
+            <a href="#sources">Sources</a>
+          </nav>
+          <a className="lp-button lp-button-small" href="/app">
             Try SatQuery
           </a>
-        </nav>
+        </div>
       </header>
 
-      <main id="main">
-        {/* ---------------------------------------------- 1. hero ------- */}
-        <Chapter id="hero">
-          <h1 className="hero-title">
-            Ask the Earth.
-            <br />
-            Get grounded answers.
-          </h1>
-          <p className="lede">
-            SatQuery AI is a vision-language assistant for multimodal
-            remote-sensing analysis. Ask natural-language questions and get
-            evidence-backed insights from real satellite data.
-          </p>
-          <div className="cta-row">
-            <a className="cta cta-primary" href="/app">
-              Try SatQuery
-            </a>
-            <a className="cta cta-secondary" href="#pipeline">
-              See how it works
-            </a>
-          </div>
-          <p className="scroll-cue">
-            <span aria-hidden="true">↓</span> Scroll to explore
-          </p>
-        </Chapter>
-
-        {/* ------------------------------------------- 2. problem ------- */}
-        <Chapter id="problem" align="right">
-          <h2>
-            Satellite data is powerful.
-            <br />
-            Using it shouldn&rsquo;t be hard.
-          </h2>
-          <p>
-            Every day, satellites return more of the planet than anyone can
-            read. The imagery is there, and it is public. What stands between a
-            question and an answer is everything in between.
-          </p>
-          <ul className="plain-list">
-            <li>
-              <strong>Finding the right scene</strong> means catalogs, tiles,
-              orbits and cloud cover.
-            </li>
-            <li>
-              <strong>Different sensors</strong> see differently — optical needs
-              daylight, radar does not.
-            </li>
-            <li>
-              <strong>Different resolutions</strong> do not line up, and pretending
-              they do is how mistakes are made.
-            </li>
-            <li>
-              <strong>The vocabulary is expert</strong>. You should not need to
-              know what a normalised difference is to ask about water.
-            </li>
-          </ul>
-          <Aside>Look closer. The data was never the hard part.</Aside>
-        </Chapter>
-
-        {/* ------------------------------------------ 3. pipeline ------- */}
-        <Chapter id="pipeline">
-          <h2>
-            From your question
-            <br />
-            to a grounded answer.
-          </h2>
-          <p>
-            One path, every time. Each step hands the next something it can
-            check.
-          </p>
-          <ol className="pipeline">
-            {PIPELINE.map((item, index) => (
-              <li key={item.step}>
-                <span className="pipeline-index" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span className="pipeline-step">{item.step}</span>
-                <span className="pipeline-detail">{item.detail}</span>
-              </li>
-            ))}
-          </ol>
-          <Aside>
-            The model chooses which analysis to run. It never computes the
-            result.
-          </Aside>
-        </Chapter>
-
-        {/* ---------------------------------------- 4. multimodal ------- */}
-        <Chapter id="multimodal" align="right">
-          <h2>Two ways of seeing.</h2>
-          <div className="sensors">
-            <article className="sensor">
-              <h3>Sentinel-2</h3>
-              <p className="sensor-kind">Optical · multispectral · 10–20 m</p>
-              <p>
-                Sunlight reflected off the surface, in bands the eye does not
-                have. Three spectral indices are computed directly from the
-                pixels:
+      <main>
+        <section className="lp-hero">
+          <img
+            className="lp-hero-image"
+            src="/landing/chennai-coast-sentinel2-2025-01-04.jpg"
+            width={1360}
+            height={1097}
+            alt=""
+          />
+          <div className="lp-hero-shade" aria-hidden="true" />
+          <div className="lp-wrap lp-hero-inner">
+            <div className="lp-hero-text">
+              <p className="lp-kicker lp-kicker-light">
+                Satellite analysis in plain English
               </p>
-              <dl className="indices">
+              <h1>Ask the satellite. Get a measured answer.</h1>
+              <p className="lp-standfirst">
+                Ask about vegetation, water, built-up area or radar for any
+                place and month. SatQuery finds the Sentinel image, measures it,
+                and shows where every number came from.
+              </p>
+              <div className="lp-hero-actions">
+                <a className="lp-button lp-button-light" href="/app">
+                  Try SatQuery
+                </a>
+                <a className="lp-button lp-button-outline" href="#method">
+                  How it works
+                </a>
+              </div>
+              <p className="lp-meta">Free to use. No sign-in, no API key.</p>
+            </div>
+          </div>
+          <p className="lp-hero-credit">
+            Chennai coast, Sentinel-2, 4 January 2025. Contains modified
+            Copernicus Sentinel data 2025.
+          </p>
+        </section>
+
+        <section className="lp-figures" aria-label="Example measurements">
+          <div className="lp-wrap lp-figures-grid">
+            {FIGURES.map((figure) => (
+              <div key={figure.kicker} className="lp-stat">
+                <p className="lp-kicker">{figure.kicker}</p>
+                <p className="lp-stat-value">
+                  {figure.value}
+                  <span className="lp-stat-unit">{figure.unit}</span>
+                </p>
+                <p className="lp-stat-caption">{figure.caption}</p>
+              </div>
+            ))}
+          </div>
+          <p className="lp-wrap lp-figures-note">
+            Real results from the live service.
+          </p>
+        </section>
+
+        <section id="measures" className="lp-section">
+          <div className="lp-wrap lp-section-grid">
+            <div className="lp-section-head">
+              <p className="lp-kicker">Capabilities</p>
+              <h2>What it measures</h2>
+              <p className="lp-section-lead">
+                Six analyses on real Sentinel-1 and Sentinel-2 data, for any
+                place and month you name.
+              </p>
+            </div>
+            <ol className="lp-list">
+              {MEASURES.map((item, index) => (
+                <li key={item.title}>
+                  <span className="lp-list-num">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p>{item.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="method" className="lp-section lp-section-tint">
+          <div className="lp-wrap">
+            <div className="lp-section-head lp-section-head-wide">
+              <p className="lp-kicker">Method</p>
+              <h2>How an answer is made</h2>
+            </div>
+            <ol className="lp-steps">
+              {STEPS.map((step, index) => (
+                <li key={step.title}>
+                  <span className="lp-step-num">{index + 1}</span>
+                  <h3>{step.title}</h3>
+                  <p>{step.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="lp-section">
+          <div className="lp-wrap lp-principles">
+            <blockquote className="lp-pull">
+              Every number in an answer is checked against the measurement it
+              came from before you see it.
+            </blockquote>
+            <div className="lp-principles-list">
+              <div>
+                <h3>No AI key needed</h3>
+                <p>
+                  Questions are read on the server by rules and a small model
+                  trained for this. Nothing is sent to an outside AI service.
+                </p>
+              </div>
+              <div>
+                <h3>It says when it can't</h3>
+                <p>
+                  If a place, a date or the analysis is missing or not
+                  supported, SatQuery asks or says so instead of guessing.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="sources" className="lp-section lp-section-rule">
+          <div className="lp-wrap lp-section-grid">
+            <div className="lp-section-head">
+              <p className="lp-kicker">Sources</p>
+              <h2>Where the data comes from</h2>
+            </div>
+            <div>
+              <dl className="lp-sources">
                 <div>
-                  <dt>NDVI</dt>
-                  <dd>vegetation-like response</dd>
+                  <dt>Sentinel-2 L2A</dt>
+                  <dd>Optical images at 10 m, via Earth Search.</dd>
                 </div>
                 <div>
-                  <dt>NDWI</dt>
-                  <dd>water-like response</dd>
+                  <dt>Sentinel-1 RTC</dt>
+                  <dd>Radar images, via Microsoft Planetary Computer.</dd>
                 </div>
                 <div>
-                  <dt>NDBI</dt>
-                  <dd>built-up / bare response, limited to 20 m</dd>
+                  <dt>OpenStreetMap</dt>
+                  <dd>Place names and the base map.</dd>
                 </div>
               </dl>
-              <p className="fineprint">
-                These are indices, not classifications. A high NDBI is a
-                built-up-like reflectance signature — not a detected building.
+              <p className="lp-sources-note">
+                SatQuery reports index values and radar measurements. It does
+                not classify land cover, detect objects or confirm floods.
               </p>
-            </article>
-            <article className="sensor">
-              <h3>Sentinel-1</h3>
-              <p className="sensor-kind">SAR · radar · cloud-independent</p>
-              <p>
-                Radar sees through cloud and darkness. SatQuery discovers
-                Sentinel-1 scenes and selects them deterministically alongside
-                optical ones.
-              </p>
-              <p className="boundary">
-                <strong>Real VV/VH imagery and backscatter.</strong> Public
-                terrain-corrected Sentinel-1 RTC data is rendered as
-                georeferenced grayscale, and quantitative VV/VH gamma-naught
-                backscatter is measured in decibels from the provider&rsquo;s
-                linear power values &mdash; averaged in linear power, then
-                converted.
-              </p>
-              <p className="fineprint">
-                The terrain correction is the data provider&rsquo;s, not
-                SatQuery&rsquo;s. No radiometric calibration, speckle filtering
-                or polarimetric decomposition is performed, and the product
-                carries no quality mask beyond nodata. VV&minus;VH is a
-                difference of measurements, not a land-cover classification.
-                Access-restricted GRD imagery is reported honestly.
-              </p>
-            </article>
+            </div>
           </div>
-          <Aside>Different perspectives. A clearer planet.</Aside>
-        </Chapter>
+        </section>
 
-        {/* ----------------------------------------- 5. questions ------- */}
-        <Chapter id="questions">
-          <h2>Ask it the way you&rsquo;d say it.</h2>
-          <p>
-            You do not need remote-sensing vocabulary. The question comes
-            first; the system decides what to measure.
-          </p>
-          <ul className="questions">
-            {QUESTIONS.map((q) => (
-              <li key={q.ask}>
-                <p className="question-ask">&ldquo;{q.ask}&rdquo;</p>
-                <p className="question-answer">
-                  <span className="question-index">{q.answers}</span>
-                  <span className="question-note">{q.note}</span>
-                </p>
-              </li>
-            ))}
-          </ul>
-
-          {/* The actual interface, not a mockup: a real run over a real
-              Sentinel-2 scene. Loaded lazily and given explicit dimensions so
-              it cannot shift the layout when it arrives. */}
-          <figure className="product-shot">
-            <img
-              src="/landing/product-analysis.jpg"
-              width={1400}
-              height={875}
-              loading="lazy"
-              decoding="async"
-              alt="The SatQuery workspace after a run: a Sentinel-2 true-colour
-                   scene in the centre, deterministic evidence listing the scene
-                   ID, acquisition, sensor, ground sample distance and cloud
-                   cover below it, and a vision-language observation attributed
-                   to its model in the right-hand rail."
-            />
-            <figcaption>
-              The workspace after a real query. Every value shown is computed
-              from the scene it names.
-            </figcaption>
-          </figure>
-        </Chapter>
-
-        {/* ------------------------------------------ 6. evidence ------- */}
-        <Chapter id="evidence" align="right">
-          <h2>Every answer has a trail.</h2>
-          <p>
-            Nothing is asserted that cannot be traced. Every number in an answer
-            is checked against the evidence that produced it, and an answer that
-            fails the check is withheld rather than shown.
-          </p>
-          <ol className="trail">
-            {TRAIL.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ol>
-          <figure className="export-figure">
-            <figcaption>
-              Export evidence → JSON
-              <span className="figure-note">
-                Illustration of the report&rsquo;s structure. Field names are the
-                real ones; values are not shown.
-              </span>
-            </figcaption>
-            <pre>
-              <code>{`{
-  "report_version": "1",
-  "generated_at": "…",
-  "question": "…",
-  "answer": "…",
-  "status": "ok | answer_withheld | …",
-  "answer_validation": { "checks": […] },
-  "trace":    { "plan": …, "steps": […] },
-  "evidence": { "items": […] },
-  "imagery_errors": […],
-  "warnings": […]
-}`}</code>
-            </pre>
-          </figure>
-          <Aside>Real data. Real evidence. Nothing invented.</Aside>
-        </Chapter>
-
-        {/* --------------------------------------------- 7. close ------- */}
-        <Chapter id="close" align="centre">
-          <h2 className="close-title">
-            Turn satellite imagery
-            <br />
-            into insight.
-          </h2>
-          <p className="lede">For a more informed, more resilient planet.</p>
-          <div className="cta-row">
-            <a className="cta cta-primary" href="/app">
+        <section className="lp-closing">
+          <div className="lp-wrap lp-closing-inner">
+            <h2>Ask your first question.</h2>
+            <a className="lp-button" href="/app">
               Try SatQuery
             </a>
-            <a
-              className="cta cta-secondary"
-              href="https://github.com/karthikbalaji1111-wq/SatQuery-AI"
-              rel="noreferrer"
-            >
-              Learn more
-            </a>
           </div>
-        </Chapter>
+        </section>
       </main>
 
-      <footer className="landing-footer">
-        <p>
-          SatQuery AI — a research prototype for Smart India Hackathon 2026,
-          Problem Statement 26167.
-        </p>
-        <p className="credits">
-          Earth imagery: NASA Visible Earth. Satellite data: Copernicus
-          Sentinel-2 via Earth Search; Sentinel-1 RTC via Microsoft Planetary Computer.
-        </p>
+      <footer className="lp-footer">
+        <div className="lp-wrap lp-footer-inner">
+          <span className="lp-wordmark lp-wordmark-small">SatQuery</span>
+          <span>Smart India Hackathon 2026</span>
+          <a href="/app">Open the workspace</a>
+        </div>
       </footer>
-    </>
+    </div>
   );
 }

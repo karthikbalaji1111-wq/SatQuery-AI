@@ -1,83 +1,45 @@
-/* ==========================================================================
-   SatQuery AI — premium geospatial intelligence workspace
-   --------------------------------------------------------------------------
-   Three-column instrument geometry, authored for 1440 x 900:
-
-     LEFT   236px  query configuration — location, window, sensor, task,
-                   scene candidates
-     CENTRE 1fr    the query, the pipeline, the satellite imagery (the hero),
-                   the deterministic evidence
-     RIGHT  336px  footprint context, the grounded answer, the model's
-                   observation
-
-   Dense, precise, controlled. Hairline rules and aligned columns rather than
-   floating cards; small technical values in mono; near-black type throughout.
-
-   Colour is a legend, never decoration:
-     BLUE / CYAN  geospatial, deterministic, measured
-     GREEN        operational and verified system state
-     VIOLET       vision-language model interpretation, and nothing else
-     AMBER        a qualification or a degraded state
-     RED          an actual failure
-   ========================================================================== */
+/* SatQuery workspace styles: a plain light theme. */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Dark-first, because the subject is imagery. A near-black ground keeps the
-     scene the brightest object on screen and lets hairlines carry structure
-     instead of boxes. Every custom property below keeps the name the rest of
-     this file already uses, so the palette changes and the rules do not. */
+  /* A plain light theme: white surfaces, grey hairlines, near-black text and
+     one blue accent. Status colours are used only for status. */
+  --ink: #0b1b33;
+  --ink-2: #334155;
+  --ink-3: #64748b;
+  --on-bright: #ffffff;
 
-  /* Type, measured against --surface (#0d1117): --ink 16.0:1, --ink-2 9.2:1,
-     --ink-3 5.6:1. The worst pairing in the whole palette is --ink-3 on the
-     raised panel at 4.8:1 - still above WCAG AA's 4.5:1, which matters
-     because --ink-3 carries the 9-10.5px eyebrows and field labels where the
-     large-text exemption does not apply. */
-  --ink: #e6edf3;
-  --ink-2: #a9b6c3;
-  --ink-3: #7f8d9b;
-  /* Text that sits ON a bright chip or an accent fill, never on a panel. */
-  --on-bright: #06080b;
+  --line-strong: #cbd5e1;
+  --rule-ink: #cbd5e1;
+  --line: #e2e8f0;
+  --line-soft: #ececec;
+  --line-hair: #f4f4f2;
 
-  /* Hairlines rather than borders: translucent, so they read as the edge of
-     one surface instead of the outline of a stacked card. */
-  --line-strong: rgb(214 232 255 / 0.22);
-  --line: rgb(214 232 255 / 0.13);
-  --line-soft: rgb(214 232 255 / 0.08);
-  --line-hair: rgb(214 232 255 / 0.05);
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #f3f6fa;
+  --surface-raised: #ffffff;
 
-  --bg: #06080b;
-  --surface: #0d1117;
-  --surface-alt: #121a24;
-  --surface-raised: #17212c;
+  --geo-blue: #0a4393;
+  --geo-blue-strong: #08336f;
+  --geo-cyan: #0a4393;
+  --footprint-cyan: #0a4393;
 
-  /* The legend is unchanged - BLUE/CYAN measured, GREEN operational, VIOLET
-     model interpretation, AMBER a qualification, RED a failure - relit for a
-     dark ground, where the light-theme inks were nearly black. */
-  --geo-blue: #58a6ff;
-  --geo-blue-strong: #7cc0ff;
-  --geo-cyan: #56d4e4;
-  --footprint-cyan: #5fd3f3;
+  --green: #2f7d4f;
+  --green-ink: #24633e;
+  --green-soft: #f0fdf4;
+  --violet: #3d3d3d;
+  --violet-ink: #374151;
+  --violet-soft: #f3f4f6;
+  --amber: #a8650c;
+  --amber-ink: #8a520a;
+  --amber-soft: #fbf5ea;
+  --danger: #b3261e;
+  --danger-soft: #fbefee;
 
-  --green: #56d68a;
-  --green-ink: #8ce8b0;
-  --green-soft: rgb(86 214 138 / 0.12);
-  --violet: #a78bfa;
-  --violet-ink: #c9b6ff;
-  --violet-soft: rgb(167 139 250 / 0.14);
-  --amber: #f2b45e;
-  --amber-ink: #ffcf8c;
-  --amber-soft: rgb(242 180 94 / 0.12);
-  --danger: #ff7b72;
-  --danger-soft: rgb(255 123 114 / 0.12);
+  --void: #e9eef4;
 
-  /* The imagery frame: darker than any panel, so a scene lifts off it. */
-  --void: #04060a;
-
-  /* One spacing scale, one radius scale, one elevation set and one motion
-     vocabulary, so surfaces agree with each other instead of each inventing a
-     value at the point of use. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -85,25 +47,24 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  --radius-sm: 3px;
-  --radius: 5px;
-  --radius-lg: 9px;
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-lg: 2px;
 
-  --elev-1: 0 1px 0 rgb(255 255 255 / 0.03) inset;
-  --elev-2: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 28px -18px rgb(0 0 0 / 0.9);
-  --focus-ring: 0 0 0 1px var(--bg), 0 0 0 3px rgb(88 166 255 / 0.55);
+  --elev-1: none;
+  --elev-2: none;
+  --focus-ring: 0 0 0 3px rgb(11 92 85 / 0.2);
 
-  --dur-fast: 110ms;
-  --dur: 170ms;
-  --dur-slow: 260ms;
-  --ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+  --dur-fast: 100ms;
+  --dur: 150ms;
+  --dur-slow: 200ms;
+  --ease: ease;
 
-  --font-display: "Aptos Display", "Aptos", "Segoe UI Variable Display",
-    "Segoe UI", system-ui, sans-serif;
-  --font-body: "Aptos", "Segoe UI Variable Text", "Segoe UI", system-ui,
+  --font-display: "Aptos Display", "Aptos", "Hanken Grotesk", "Segoe UI",
+    "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Aptos", "Hanken Grotesk", "Segoe UI", "Helvetica Neue", Arial,
     sans-serif;
-  --font-mono: "Aptos Mono", "Cascadia Mono", ui-monospace, "SF Mono", Menlo,
-    monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
@@ -119,7 +80,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .app {
@@ -145,7 +106,7 @@ body {
   height: 22px;
   display: grid;
   place-items: center;
-  background: rgb(86 212 228 / 0.1);
+  background: transparent;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
 }
@@ -179,7 +140,7 @@ body {
 
 .app-header p {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -190,7 +151,7 @@ body {
 
 .header-caps {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -207,7 +168,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -255,7 +216,7 @@ body {
   height: calc(100vh - 41px);
 }
 
-.col-config {
+.advanced {
   min-width: 0;
   height: calc(100vh - 41px);
   position: sticky;
@@ -336,7 +297,7 @@ body {
     height: auto;
   }
 
-  .col-config {
+  .advanced {
     position: static;
     height: auto;
     overflow: visible;
@@ -368,14 +329,14 @@ body {
 }
 
 .panel-note {
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
 .panel-source {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -383,10 +344,9 @@ body {
 .eyebrow {
   margin: 0;
   font-family: var(--font-body);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -394,10 +354,9 @@ body {
 .field-label,
 label {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -437,7 +396,7 @@ label {
 
 .hint {
   margin: 6px 0 0;
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--ink-2);
 }
@@ -445,7 +404,7 @@ label {
 .result-error {
   margin: 8px 0 0;
   padding: 6px 8px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--danger);
   border: 1px solid var(--danger);
   background: var(--danger-soft);
@@ -465,7 +424,7 @@ label {
   padding: 6px 8px;
   border-left: 2px solid var(--amber);
   background: var(--amber-soft);
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -516,13 +475,13 @@ label {
    for diagnosis, deliberately quieter than the sentence a user acts on. */
 .answer-notice-code {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
 .clarification-understood {
   margin: 4px 0 0;
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
@@ -534,7 +493,7 @@ input[type="date"],
 input[type="number"],
 select {
   font-family: var(--font-body);
-  font-size: 11.5px;
+  font-size: 13px;
   width: 100%;
   padding: 4px 6px;
   color: var(--ink);
@@ -559,7 +518,7 @@ a:focus-visible {
 
 button {
   font-family: var(--font-body);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
   padding: 5px 10px;
   color: var(--ink);
@@ -582,12 +541,10 @@ button:disabled {
 .btn-primary,
 .query-form button[type="submit"],
 .plan-form > button[type="button"] {
-  color: var(--on-bright);
-  background: linear-gradient(180deg, var(--geo-blue-strong), var(--geo-blue));
-  border-color: rgb(124 192 255 / 0.55);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.22) inset,
-    0 8px 18px -12px rgb(88 166 255 / 0.9);
+  color: #ffffff;
+  background: var(--geo-blue);
+  border-color: var(--geo-blue);
+  box-shadow: none;
   transition:
     filter var(--dur-fast) var(--ease),
     box-shadow var(--dur-fast) var(--ease);
@@ -596,10 +553,9 @@ button:disabled {
 .btn-primary:hover:not(:disabled),
 .query-form button[type="submit"]:hover:not(:disabled),
 .plan-form > button[type="button"]:hover:not(:disabled) {
-  filter: brightness(1.08);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.28) inset,
-    0 10px 22px -12px rgb(88 166 255 / 1);
+  background: var(--geo-blue-strong);
+  border-color: var(--geo-blue-strong);
+  box-shadow: none;
 }
 
 .btn-primary:disabled,
@@ -616,7 +572,7 @@ button:disabled {
   padding: 0 4px;
   border: 0;
   background: none;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--ink-2);
 }
@@ -704,15 +660,14 @@ button:disabled {
   gap: 6px;
   flex-wrap: wrap;
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-2);
 }
 
 .agent-examples-label {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -720,7 +675,7 @@ button:disabled {
   padding: 0;
   border: 0;
   background: none;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--geo-blue);
   text-decoration: underline;
@@ -744,13 +699,13 @@ button:disabled {
 /* What the server understood the question to mean — geospatial, so cyan. */
 .query-resolved {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--geo-cyan);
 }
 
 .resolved-place {
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--geo-blue);
 }
@@ -775,7 +730,7 @@ button:disabled {
   padding: 0;
   list-style: none;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--ink-2);
 }
 
@@ -823,7 +778,7 @@ button:disabled {
 
 .pipeline-elapsed {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
@@ -831,7 +786,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ink-3);
 }
@@ -908,7 +863,7 @@ button:disabled {
   left: 0;
   right: 0;
   height: 40px;
-  background: linear-gradient(180deg, rgba(8, 12, 14, 0.66), transparent);
+  background: none;
   pointer-events: none;
   z-index: 1;
 }
@@ -928,15 +883,15 @@ button:disabled {
 
 .imagery-title {
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: #fff;
+  color: var(--ink);
 }
 
 .imagery-sub {
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  color: rgba(255, 255, 255, 0.74);
+  font-size: 12px;
+  color: var(--ink-2);
 }
 
 .layer-bar {
@@ -950,17 +905,17 @@ button:disabled {
 
 .layer-cell {
   padding: 3px 8px;
-  font-size: 9.5px;
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: transparent;
+  font-size: 12px;
+  color: var(--ink-2);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
   white-space: nowrap;
 }
 
 .layer-cell[data-active="true"] {
-  color: var(--on-bright);
-  background: rgb(232 241 250 / 0.94);
-  border-color: transparent;
+  color: #ffffff;
+  background: var(--geo-blue);
+  border-color: var(--geo-blue);
 }
 
 .layer-name {
@@ -971,7 +926,7 @@ button:disabled {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: rgba(15, 20, 23, 0.42);
+  background: rgb(255 255 255 / 0.6);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -982,28 +937,27 @@ button:disabled {
 }
 
 .imagery-empty-label {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 0;
+  color: var(--ink);
 }
 
 .imagery-empty-note {
   max-width: 40ch;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--ink-2);
 }
 
 .imagery-empty-aoi {
-  background: rgba(15, 20, 23, 0.22);
+  background: transparent;
   justify-content: flex-start;
   padding-top: 46px;
 }
 
 .imagery-empty-aoi .imagery-empty-note {
-  color: rgba(255, 255, 255, 0.84);
+  color: var(--ink-2);
 }
 
 .map-panel > .hint {
@@ -1014,10 +968,12 @@ button:disabled {
   max-width: 46%;
   margin: 0;
   padding: 3px 7px;
-  font-size: 9.5px;
+  font-size: 12px;
   line-height: 1.4;
-  color: rgba(255, 255, 255, 0.9);
-  background: rgba(15, 20, 23, 0.72);
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   pointer-events: none;
 }
 
@@ -1070,17 +1026,16 @@ button:disabled {
 }
 
 .evidence-grid dt {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
 .evidence-grid dd {
   margin: 2px 0 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -1107,7 +1062,7 @@ button:disabled {
 .index-pixels {
   margin: 6px 0 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -1128,19 +1083,13 @@ button:disabled {
 }
 
 .index-note {
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--ink-2);
 }
 
 .index-ramp {
   height: 7px;
-  background: linear-gradient(
-    90deg,
-    #1b2532,
-    #24384a 44%,
-    #2f86a0 62%,
-    var(--geo-cyan)
-  );
+  background: linear-gradient(90deg, #e5e7eb, #93c5fd 50%, #2563eb);
 }
 
 .index-axis {
@@ -1148,7 +1097,7 @@ button:disabled {
   height: 12px;
   margin-top: 3px;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -1178,7 +1127,7 @@ button:disabled {
 
 .index-caveat {
   margin: 8px 0 0;
-  font-size: 10px;
+  font-size: 12.5px;
   line-height: 1.45;
   color: var(--ink-3);
 }
@@ -1214,13 +1163,13 @@ button:disabled {
 }
 
 .agent-answer[data-length="very-long"] {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
 .answer-absent {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--ink-2);
 }
@@ -1249,13 +1198,13 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--green-ink);
 }
 
 .verdict::before {
   content: "✓";
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .verdict-bad {
@@ -1268,7 +1217,7 @@ button:disabled {
 
 .validation-note {
   margin: 5px 0 0;
-  font-size: 10px;
+  font-size: 12.5px;
   line-height: 1.45;
   color: var(--violet-ink);
 }
@@ -1281,10 +1230,9 @@ button:disabled {
 }
 
 .metric-pair dt {
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
   overflow-wrap: anywhere;
 }
@@ -1299,7 +1247,7 @@ button:disabled {
 }
 
 .metric-unit {
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -1317,14 +1265,14 @@ button:disabled {
 }
 
 .collected-summary dt {
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
 .collected-summary dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -1346,7 +1294,7 @@ button:disabled {
 
 .agent-visual-statement {
   margin: 0;
-  font-size: 12px;
+  font-size: 13.5px;
   line-height: 1.5;
   color: var(--ink);
   text-wrap: pretty;
@@ -1364,14 +1312,14 @@ button:disabled {
 
 .model-name {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--violet-ink);
 }
 
 .model-meta {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--ink-3);
   overflow-wrap: anywhere;
 }
@@ -1383,7 +1331,7 @@ button:disabled {
   align-items: flex-start;
   gap: 6px;
   margin: 8px 0 0;
-  font-size: 10px;
+  font-size: 12.5px;
   line-height: 1.45;
   color: var(--amber-ink);
 }
@@ -1407,64 +1355,62 @@ button:disabled {
    had is still here and still labelled the same way - this is density, not a
    reduction in capability. */
 
-.col-config .panel {
+.advanced .panel {
   border: 0;
   padding: 10px 12px 20px;
 }
 
-.col-config .panel > h2 {
+.advanced .panel > h2 {
   margin: 0 0 10px;
   font-family: var(--font-body);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
 /* The panel's leading prose is guidance for the form below it; in a 236px rail
    it would outweigh the controls, so it is held to a quiet caption. */
-.col-config .panel > .hint {
-  font-size: 10px;
+.advanced .panel > .hint {
+  font-size: 12.5px;
   line-height: 1.45;
   color: var(--ink-3);
 }
 
-.col-config .panel > h3 {
+.advanced .panel > h3 {
   margin: 16px 0 0;
   padding-top: 10px;
   border-top: 1px solid var(--line-soft);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
-.col-config .panel > h3:first-of-type {
+.advanced .panel > h3:first-of-type {
   margin-top: 12px;
   padding-top: 0;
   border-top: 0;
 }
 
-.col-config label {
-  font-size: 8.5px;
-  letter-spacing: 0.09em;
+.advanced label {
+  font-size: 12px;
+  letter-spacing: 0;
 }
 
-.col-config textarea,
-.col-config input,
-.col-config select {
-  font-size: 11px;
+.advanced textarea,
+.advanced input,
+.advanced select {
+  font-size: 13px;
   padding: 3px 5px;
 }
 
-.col-config .nl-form textarea {
+.advanced .nl-form textarea {
   min-height: 40px;
 }
 
-.col-config button {
-  font-size: 10.5px;
+.advanced button {
+  font-size: 12.5px;
   padding: 4px 8px;
 }
 
@@ -1504,10 +1450,9 @@ button:disabled {
 
 .plan-form fieldset legend {
   padding: 0 3px;
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -1521,7 +1466,7 @@ button:disabled {
   align-items: center;
   gap: 6px;
   margin: 0 0 3px;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -1552,10 +1497,9 @@ input[type="radio"] {
 .result h3,
 .plan-form h3 {
   margin: 0;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -1569,10 +1513,9 @@ input[type="radio"] {
 
 .result dt,
 .plan-result dt {
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -1580,7 +1523,7 @@ input[type="radio"] {
 .plan-result dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -1603,7 +1546,7 @@ input[type="radio"] {
   padding: 4px 6px;
   border: 1px solid var(--line-soft);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -1631,7 +1574,7 @@ input[type="radio"] {
 .scene-id {
   display: block;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -1649,17 +1592,16 @@ input[type="radio"] {
 }
 
 .scene dt {
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
 .scene dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--ink-2);
 }
 
@@ -1681,14 +1623,14 @@ input[type="radio"] {
 .scene-image-meta {
   margin-top: 3px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 12px;
   color: var(--ink-3);
   overflow-wrap: anywhere;
 }
 
 .analysis-answer {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 12.5px;
   line-height: 1.45;
   color: var(--ink);
 }
@@ -1708,7 +1650,7 @@ input[type="radio"] {
   padding: 4px 0;
   border-bottom: 1px solid var(--line-hair);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 12px;
 }
 
 .analysis-measurements dt,
@@ -1733,15 +1675,14 @@ input[type="radio"] {
 
 .analysis-measurement p {
   margin: 1px 0;
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--ink-2);
 }
 
 .measurement-headline {
-  font-size: 8.5px !important;
+  font-size: 12px !important;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3) !important;
 }
 
@@ -1781,7 +1722,7 @@ input[type="radio"] {
 
 .citation-list dt {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 12px;
   color: var(--ink-3);
   overflow-wrap: anywhere;
 }
@@ -1789,7 +1730,7 @@ input[type="radio"] {
 .citation-list dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 12px;
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
@@ -1797,20 +1738,20 @@ input[type="radio"] {
 /* Sensor and analysis controls read as selectable cards, not a checklist. The
    markup is unchanged - same inputs, same labels - so the form still behaves
    exactly as it did. */
-.col-config .modalities,
-.col-config .temporal-mode {
+.advanced .modalities,
+.advanced .temporal-mode {
   border: 0;
   padding: 0;
 }
 
-.col-config .modalities legend,
-.col-config .temporal-mode legend {
+.advanced .modalities legend,
+.advanced .temporal-mode legend {
   padding: 0;
   margin-bottom: 5px;
 }
 
-.col-config .modalities label,
-.col-config .temporal-mode label {
+.advanced .modalities label,
+.advanced .temporal-mode label {
   padding: 5px 7px;
   margin: 0 0 4px;
   border: 1px solid var(--line-soft);
@@ -1818,19 +1759,19 @@ input[type="radio"] {
   background: var(--surface);
 }
 
-.col-config .modalities label:has(input:checked),
-.col-config .temporal-mode label:has(input:checked) {
+.advanced .modalities label:has(input:checked),
+.advanced .temporal-mode label:has(input:checked) {
   border-color: var(--geo-blue);
   background: var(--surface-alt);
   font-weight: 600;
 }
 
-.col-config .include-imagery,
-.col-config .include-ndwi,
-.col-config .include-temporal-ndwi {
+.advanced .include-imagery,
+.advanced .include-ndwi,
+.advanced .include-temporal-ndwi {
   align-items: flex-start;
   padding: 4px 0;
-  font-size: 10px;
+  font-size: 12.5px;
   line-height: 1.35;
 }
 
@@ -1860,14 +1801,14 @@ input[type="radio"] {
 }
 
 .config-block .eyebrow {
-  font-size: 8.5px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0;
   margin-bottom: 5px;
 }
 
 .config-value {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1.3;
   color: var(--ink);
@@ -1876,28 +1817,28 @@ input[type="radio"] {
 .config-coords {
   margin: 2px 0 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--geo-cyan);
 }
 
 .config-mono {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .config-note {
   margin: 3px 0 0;
-  font-size: 10px;
+  font-size: 12.5px;
   line-height: 1.4;
   color: var(--ink-3);
 }
 
 .config-awaiting {
   margin: 0;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -1922,14 +1863,14 @@ input[type="radio"] {
 }
 
 .sensor-name {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink-3);
 }
 
 .sensor-detail {
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -1950,7 +1891,7 @@ input[type="radio"] {
 .analysis-chip {
   padding: 5px 7px;
   border: 1px solid var(--line-soft);
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--ink-3);
   text-align: center;
 }
@@ -1988,7 +1929,7 @@ input[type="radio"] {
 
 .candidate-id {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -1997,7 +1938,7 @@ input[type="radio"] {
 .candidate-time {
   grid-column: 1;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -2006,7 +1947,7 @@ input[type="radio"] {
   grid-column: 2;
   align-self: center;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--green);
 }
@@ -2027,10 +1968,9 @@ input[type="radio"] {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -2041,7 +1981,7 @@ input[type="radio"] {
   padding: 2px 4px;
   text-overflow: ellipsis;
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -2061,7 +2001,7 @@ input[type="radio"] {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -2104,10 +2044,9 @@ input[type="radio"] {
   padding: 3px 0;
   cursor: pointer;
   list-style: none;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -2119,7 +2058,7 @@ input[type="radio"] {
 .config-form > summary::before {
   content: "▸";
   margin-right: 6px;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--ink-3);
   transition: transform 0.12s ease;
 }
@@ -2138,7 +2077,7 @@ input[type="radio"] {
 }
 
 .config-form-hint {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -2201,7 +2140,7 @@ input[type="radio"] {
     display: contents;
   }
 
-  .app-main > .col-config,
+  .app-main > .advanced,
   .app-main > .col-centre > *,
   .app-main > .col-rail > * {
     min-width: 0;
@@ -2214,11 +2153,11 @@ input[type="radio"] {
   .observation-panel { order: 5; }
   .evidence-panel { order: 6; }
   .footprint-panel { order: 7; }
-  .col-config { order: 8; }
+  .advanced { order: 8; }
 
   /* Rails were viewport-height scroll containers; on one column the page
      scrolls instead. A nested scroller here would trap the reader. */
-  .col-config {
+  .advanced {
     position: static;
     height: auto;
     overflow: visible;
@@ -2336,7 +2275,7 @@ input[type="radio"] {
   .query-form button[type="submit"],
   .plan-form > button[type="button"] {
     padding: 11px 18px;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .link-button {
@@ -2389,7 +2328,7 @@ input[type="radio"] {
 
   .layer-cell {
     padding: 4px 7px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   /* The scale control shares that corner on desktop; give it the other one. */
@@ -2460,7 +2399,7 @@ button {
 
 /* A run in flight: the frame says it is working without animating at people. */
 .imagery-empty-busy {
-  background: rgba(15, 20, 23, 0.62);
+  background: rgb(255 255 255 / 0.7);
 }
 
 .imagery-empty-busy .imagery-empty-label::after {
@@ -2489,7 +2428,7 @@ button {
 /* Keyboard focus must be visible on every reachable control, including the
    scroll containers a keyboard user can tab into. */
 .candidate-list:focus-visible,
-.col-config:focus-visible,
+.advanced:focus-visible,
 .col-rail:focus-visible,
 .col-centre:focus-visible,
 details > summary:focus-visible {
@@ -2572,15 +2511,14 @@ details > summary:focus-visible {
 
 .intro-stage-label {
   color: var(--ink);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .intro-stage-detail {
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.45;
 }
 
@@ -2588,7 +2526,7 @@ details > summary:focus-visible {
   max-width: 52ch;
   margin: 0;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.55;
 }
 
@@ -2648,7 +2586,7 @@ details > summary:focus-visible {
   flex-basis: 100%;
   margin-top: 2px;
   color: var(--amber);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -2680,7 +2618,7 @@ details > summary:focus-visible {
 .imagery-notice-summary {
   margin: 0;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 550;
   line-height: 1.45;
 }
@@ -2688,7 +2626,7 @@ details > summary:focus-visible {
 .imagery-notice-reassurance {
   margin: 4px 0 0;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 13.5px;
   line-height: 1.45;
 }
 
@@ -2698,16 +2636,15 @@ details > summary:focus-visible {
 
 .imagery-notice-detail > summary {
   color: var(--ink-3);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0;
   cursor: pointer;
 }
 
 .imagery-notice-detail > p {
   margin: 5px 0 0;
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -2730,7 +2667,7 @@ details > summary:focus-visible {
   border: 1px solid var(--line-soft);
   color: var(--ink-2);
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 10px;
+  font-size: 12.5px;
   line-height: 1.35;
   text-align: right;
 }
@@ -2752,10 +2689,9 @@ details > summary:focus-visible {
 .index-picker > legend {
   padding: 0 4px;
   color: var(--ink-3);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .index-picker label {
@@ -2769,14 +2705,14 @@ details > summary:focus-visible {
 
 .index-name {
   color: var(--ink);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
 }
 
 .index-meaning {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .sar-backscatter {
@@ -2794,7 +2730,7 @@ details > summary:focus-visible {
 .run-attribution {
   margin: 0.35rem 0 0;
   font-size: 0.75rem;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   color: var(--text-muted, #8a8f98);
 }
 
@@ -2817,9 +2753,7 @@ details > summary:focus-visible {
   /* A faint cyan horizon behind the whole workspace: enough to stop the
      background reading as flat black on an OLED panel, far too faint to
      compete with imagery. */
-  background:
-    radial-gradient(120% 70% at 50% -10%, rgb(86 212 228 / 0.05), transparent 60%),
-    var(--bg);
+  background: var(--surface);
 }
 
 .app-header {
@@ -2829,27 +2763,27 @@ details > summary:focus-visible {
   min-height: 46px;
   padding: 0 var(--space-4);
   gap: var(--space-3);
-  background: linear-gradient(180deg, var(--surface-raised), var(--surface));
+  background: var(--surface);
   /* Was a near-black rule, which inverts into a bright line on this ground. */
   border-bottom: 1px solid var(--line);
-  box-shadow: 0 10px 24px -22px rgb(0 0 0 / 0.9);
+  box-shadow: none;
 }
 
 .app-header h1 {
   font-size: 15.5px;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
 }
 
 .brand-mark {
   color: var(--geo-cyan);
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
 }
 
 .header-caps {
   padding: 3px 7px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-sm);
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -2868,32 +2802,29 @@ details > summary:focus-visible {
 
 /* Dark scrollbars: the default light track cuts a white stripe down each
    column on this ground. */
-.col-config,
+.advanced,
 .col-centre,
 .col-rail {
   scrollbar-width: thin;
-  scrollbar-color: rgb(214 232 255 / 0.16) transparent;
+  scrollbar-color: #d1d5db transparent;
 }
 
 ::selection {
-  background: rgb(88 166 255 / 0.32);
+  background: rgb(37 99 235 / 0.18);
 }
 
 /* ----------------------------------------------------------- the composer -- */
 
 .query-card {
-  background: linear-gradient(180deg, var(--surface-raised), var(--surface));
+  background: var(--surface);
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
 /* The whole card answers focus, not just the 1px under the text: this is the
    primary instrument of the workspace and should feel like one. */
 .query-card:focus-within {
-  border-color: rgb(88 166 255 / 0.5);
-  box-shadow:
-    var(--elev-1),
-    0 0 0 1px rgb(88 166 255 / 0.25),
-    0 18px 40px -28px rgb(88 166 255 / 0.55);
+  border-color: var(--line-strong);
+  box-shadow: none;
 }
 
 .query-input {
@@ -2927,7 +2858,7 @@ details > summary:focus-visible {
   padding: 2px 8px;
   border: 1px solid var(--line-soft);
   border-radius: 999px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
 }
 
 /* A run in flight breathes once every two seconds. One element, opacity only:
@@ -2977,7 +2908,7 @@ details > summary:focus-visible {
 }
 
 .index-tick {
-  box-shadow: 0 0 6px rgb(230 237 243 / 0.6);
+  box-shadow: 0 0 0 1px #ffffff;
 }
 
 /* Evidence rows answer the pointer, so a dense table still feels inspectable. */
@@ -2987,7 +2918,7 @@ details > summary:focus-visible {
 }
 
 .evidence-grid > div:hover {
-  background: rgb(214 232 255 / 0.04);
+  background: var(--surface-alt);
 }
 
 .citation-list dt {
@@ -3003,24 +2934,24 @@ details > summary:focus-visible {
 
 .layer-cell {
   border-radius: 999px;
-  backdrop-filter: blur(6px);
+
   transition:
     background var(--dur-fast) var(--ease),
     border-color var(--dur-fast) var(--ease);
 }
 
 .layer-cell[data-active="false"]:hover {
-  background: rgb(6 8 11 / 0.55);
-  border-color: rgb(255 255 255 / 0.7);
+  background: var(--surface-alt);
+  border-color: var(--ink-3);
 }
 
 .imagery-caption {
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.65);
+  text-shadow: none;
 }
 
 .map-panel > .hint {
   border-radius: var(--radius-sm);
-  backdrop-filter: blur(6px);
+
 }
 
 /* --------------------------------------------------------------- motion -- */
@@ -3072,7 +3003,7 @@ a:focus-visible {
 .panel,
 .pipeline-strip,
 .query-card {
-  background-image: linear-gradient(180deg, rgb(214 232 255 / 0.035), transparent 46px);
+  background-image: none;
 }
 
 /* The configuration rail: selectable things must look selectable. */
@@ -3100,15 +3031,15 @@ a:focus-visible {
 /* Active is the accent, not merely a slightly different grey - on this ground
    the light theme's near-black border read as "off". */
 .sensor-card[data-active="true"] {
-  border-color: rgb(88 166 255 / 0.55);
-  background: rgb(88 166 255 / 0.1);
-  box-shadow: inset 2px 0 0 var(--geo-blue);
+  border-color: var(--geo-blue);
+  background: #eff6ff;
+  box-shadow: none;
 }
 
 .analysis-chip[data-active="true"] {
-  border-color: rgb(88 166 255 / 0.5);
+  border-color: var(--geo-blue);
   color: var(--ink);
-  background: rgb(88 166 255 / 0.1);
+  background: #eff6ff;
 }
 
 /* The empty workspace is most of the screen before a run. It should read as a
@@ -3122,17 +3053,7 @@ a:focus-visible {
    the section faded the copy along with the grid, which is the opposite of
    the intent - the text must stay at full contrast. */
 .workspace-intro::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(rgb(214 232 255 / 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(214 232 255 / 0.04) 1px, transparent 1px);
-  background-size: 48px 48px, 48px 48px;
-  background-position: center;
-  -webkit-mask-image: radial-gradient(120% 90% at 50% 40%, #000 25%, transparent 76%);
-  mask-image: radial-gradient(120% 90% at 50% 40%, #000 25%, transparent 76%);
+  content: none;
 }
 
 .workspace-intro > * {
@@ -3173,7 +3094,7 @@ a:focus-visible {
 /* Ready is the only state that glows. Every other state keeps its own colour
    from the server and stays flat, so a failure never looks like a success. */
 .model-status[data-ready="true"]::before {
-  box-shadow: 0 0 8px rgb(86 214 138 / 0.9);
+  box-shadow: none;
 }
 
 /* ---------------------------------------------------------------------------
@@ -3192,7 +3113,7 @@ a:focus-visible {
   max-width: min(560px, calc(100% - 24px));
   padding: 18px 20px;
   border: 1px solid var(--line);
-  background: rgb(8 12 20 / 0.86);
+  background: var(--surface);
   pointer-events: none;
 }
 .workspace-intro-overlay[data-busy="true"] .intro-lead {
@@ -3220,7 +3141,7 @@ a:focus-visible {
 /* What can be asked, stated once under the input. */
 .query-hint {
   margin: 6px 0 0;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--ink-3);
 }
@@ -3253,7 +3174,7 @@ a:focus-visible {
 
 .run-running {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--ink-2);
   animation: satquery-pulse 2.4s var(--ease) infinite;
 }
@@ -3278,13 +3199,13 @@ a:focus-visible {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--ink);
   white-space: nowrap;
 }
 
 .run-stage-glyph {
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--green);
 }
 
@@ -3297,7 +3218,7 @@ a:focus-visible {
 }
 
 .run-stage-detail {
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
@@ -3329,10 +3250,9 @@ a:focus-visible {
   padding: 2px 7px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-2);
 }
 
@@ -3365,7 +3285,7 @@ a:focus-visible {
 
 .stale-note {
   margin: 0 0 8px;
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--amber-ink);
 }
 
@@ -3391,10 +3311,9 @@ a:focus-visible {
 
 .result-op {
   margin: 0;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-2);
 }
 
@@ -3419,7 +3338,7 @@ a:focus-visible {
 
 .result-sub {
   margin: 2px 0 0;
-  font-size: 10.5px;
+  font-size: 12.5px;
   line-height: 1.45;
   color: var(--ink-3);
 }
@@ -3432,9 +3351,9 @@ a:focus-visible {
 }
 
 .result-sar dt {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -3476,20 +3395,19 @@ a:focus-visible {
   left: -9px;
   top: 50%;
   transform: translate(-50%, -50%);
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .period-role {
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
 .period-when {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--ink);
 }
 
@@ -3502,7 +3420,7 @@ a:focus-visible {
 }
 
 .period-acquired {
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -3515,7 +3433,7 @@ a:focus-visible {
   grid-template-columns: auto 1fr;
   gap: 3px 12px;
   margin: 10px 0 0;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .result-context > div {
@@ -3523,10 +3441,9 @@ a:focus-visible {
 }
 
 .result-context dt {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
   align-self: center;
 }
@@ -3543,7 +3460,7 @@ a:focus-visible {
 .agent-answer[data-role="verdict"] {
   margin-top: 10px;
   font-family: var(--font-body);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: 0;
@@ -3552,7 +3469,7 @@ a:focus-visible {
 
 .answer-notice-reason {
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-2);
 }
 
@@ -3581,7 +3498,7 @@ a:focus-visible {
   display: grid;
   grid-template-columns: minmax(150px, 220px) 1fr;
   gap: 10px;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -3610,10 +3527,9 @@ a:focus-visible {
 
 .evidence-technical > summary {
   cursor: pointer;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -3626,7 +3542,7 @@ a:focus-visible {
 /* No visual observation for this run: the panel shrinks to its note and the
    export action instead of holding space for a reading that was not asked. */
 .observation-panel[data-empty="true"] .hint {
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
@@ -3639,8 +3555,8 @@ a:focus-visible {
   padding: 4px 10px;
   border: 1px solid rgb(242 180 94 / 0.4);
   border-radius: 999px;
-  background: rgb(8 12 20 / 0.88);
-  font-size: 10.5px;
+  background: var(--surface);
+  font-size: 12.5px;
   color: var(--amber-ink);
   pointer-events: none;
 }
@@ -3695,10 +3611,9 @@ a:focus-visible {
 /* "What changed" on a comparison card: the question the periods answer. */
 .result-question {
   margin: 4px 0 0;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -3711,16 +3626,15 @@ a:focus-visible {
 
 .interpretation-label {
   margin: 0;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-2);
 }
 
 .interpretation-headline {
   margin: 4px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--ink);
@@ -3728,14 +3642,14 @@ a:focus-visible {
 
 .interpretation-text {
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.55;
   color: var(--ink-2);
 }
 
 .interpretation-caveat {
   margin: 6px 0 0;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--ink-3);
 }
@@ -3743,7 +3657,7 @@ a:focus-visible {
 /* Under "What this means", the grounded sentence is the record the checks
    below it validated - evidence, level four - not a second headline. */
 .agent-answer[data-role="summary"] {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -3752,7 +3666,7 @@ a:focus-visible {
    a verdict on the number above it. */
 .interpretation-warning {
   margin: 4px 0 0;
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--amber-ink);
 }
@@ -3776,7 +3690,7 @@ a:focus-visible {
 }
 
 .how-we-know .interpretation-text {
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -3789,10 +3703,9 @@ a:focus-visible {
 
 .technical-details > summary {
   cursor: pointer;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-2);
 }
 
@@ -3805,7 +3718,7 @@ a:focus-visible {
   display: grid;
   gap: 4px;
   margin: 8px 0 0;
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 .technical-list > div {
@@ -3843,7 +3756,7 @@ a:focus-visible {
 
 .what-i-see-statement {
   margin: 4px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--ink);
   text-wrap: pretty;
@@ -3857,15 +3770,14 @@ a:focus-visible {
 }
 
 .what-i-see-meta dt {
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
 .what-i-see-meta dd {
   margin: 0;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
@@ -3877,9 +3789,887 @@ a:focus-visible {
 
 .observation-label {
   margin: 0 0 4px;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--violet);
+}
+
+/* ===========================================================================
+   Product layer, modelled on Earth-observation company sites (Copernicus Data
+   Space, Planet, Esri): Aptos type, white surfaces, cool greys, one navy brand
+   colour, hairlines instead of boxes. Kept last so it settles the look.
+   ========================================================================== */
+
+:root {
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.app {
+  min-height: 100vh;
+  background: var(--surface);
+}
+
+/* --- masthead ----------------------------------------------------------- */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 60px;
+  min-height: 60px;
+  padding: 0 28px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule-ink);
+  box-shadow: none;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand-glyph {
+  display: none;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  align-self: stretch;
+}
+
+.app-nav a {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-3);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.app-nav a:hover {
+  color: var(--ink);
+  background: none;
+}
+
+.app-nav a[aria-current="page"] {
+  color: var(--ink);
+  background: none;
+  border-bottom-color: var(--ink);
+}
+
+.model-selector-label,
+.app-header .model-status {
+  display: none;
+}
+
+.model-selector select {
+  height: 34px;
+  padding: 0 30px 0 10px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--ink-2);
+  background-color: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.backend-status {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* --- frame -------------------------------------------------------------- */
+
+.app-main {
+  display: grid;
+  grid-template-columns: 460px minmax(0, 1fr);
+  height: calc(100vh - 60px);
+  align-items: stretch;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: calc(100vh - 60px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: #cfcfcf transparent;
+}
+
+.map-area {
+  position: relative;
+  min-width: 0;
+  height: calc(100vh - 60px);
+}
+
+.map-area .imagery-cell {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  max-height: none;
+  border: 0;
+  background: var(--void);
+}
+
+.map-area .map-panel {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* --- sections: rules, not cards ----------------------------------------- */
+
+.sidebar .panel,
+.sidebar .pipeline-strip,
+.sidebar .query-card {
+  margin: 0;
+  padding: 24px 28px;
+  background: var(--surface);
+  background-image: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+/* Section labels: a small uppercase kicker, as in a newspaper. */
+.sidebar .eyebrow,
+.sidebar .panel > h2,
+.sidebar .panel-head h2 {
+  margin: 0 0 14px;
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--geo-blue);
+  white-space: nowrap;
+}
+
+.sidebar .panel-head h2 {
+  margin-bottom: 0;
+}
+
+.panel-note {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.mark {
+  display: none;
+}
+
+.hint,
+.answer-absent {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+
+/* --- the question ------------------------------------------------------- */
+
+.sidebar .query-card {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+
+.query-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.query-card textarea,
+.query-input {
+  min-height: 96px;
+  padding: 12px 14px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  resize: vertical;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+.query-input::placeholder {
+  font-style: italic;
+  color: #9a9a9a;
+}
+
+.query-card textarea:focus,
+.query-input:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.query-card:focus-within {
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.query-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+}
+
+.btn-primary,
+.query-actions .btn-primary {
+  height: 40px;
+  padding: 0 20px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: none;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.btn-primary:hover:not(:disabled),
+.query-actions .btn-primary:hover:not(:disabled) {
+  background: var(--geo-blue-strong);
+  border-color: var(--geo-blue-strong);
+}
+
+.btn-primary:disabled,
+.query-actions .btn-primary:disabled {
+  color: #9a9a9a;
+  background: var(--surface-alt);
+  border-color: var(--line);
+}
+
+.link-button,
+.query-actions .link-button {
+  font-size: 14px;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+}
+
+.query-hint {
+  margin-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+
+.agent-examples-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.example-link {
+  font-size: 13.5px;
+  color: var(--geo-blue);
+  text-decoration: underline;
+  text-decoration-color: rgb(11 92 85 / 0.3);
+  text-underline-offset: 3px;
+}
+
+.example-link:hover:not(:disabled) {
+  text-decoration-color: var(--geo-blue);
+}
+
+.example-sep {
+  color: #c4c4c4;
+}
+
+/* --- progress ----------------------------------------------------------- */
+
+.pipeline-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.pipeline-strip:has(.pipeline-state[data-state="idle"]),
+.pipeline-strip .stage-flow {
+  display: none;
+}
+
+.pipeline-strip .pipeline-tail {
+  order: 0;
+  margin-left: 0;
+}
+
+.pipeline-strip .run-running {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.run-stages li {
+  font-size: 14px;
+}
+
+/* --- the answer --------------------------------------------------------- */
+
+.outcome-chip {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.outcome-chip[data-kind="success"] {
+  color: var(--green-ink);
+}
+
+.result-card {
+  gap: 6px;
+  padding: 4px 0 20px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.result-op {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.result-op-code {
+  color: var(--ink-3);
+}
+
+.result-value {
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink);
+}
+
+.result-card[data-count]:not([data-count="1"]) .result-value {
+  font-size: 34px;
+}
+
+.result-sub {
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+.interpretation {
+  margin-top: 20px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.interpretation-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.interpretation-headline {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.interpretation-text {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.interpretation-caveat {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--ink-3);
+}
+
+.result-context {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.result-context dt {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.result-context dd {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+details > summary {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* --- notices ------------------------------------------------------------ */
+
+.answer-notice,
+.clarification {
+  padding: 14px 16px;
+  border: 0;
+  border-left: 2px solid var(--amber);
+  border-radius: 0;
+  background: var(--amber-soft);
+}
+
+.answer-notice-summary,
+.clarification-message {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+/* --- evidence ----------------------------------------------------------- */
+
+.evidence-grid > div:hover {
+  background: none;
+}
+
+.evidence-grid dt {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.evidence-grid dd {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.observation-panel[data-empty]:not(:has(button)) {
+  display: none;
+}
+
+/* --- advanced search ---------------------------------------------------- */
+
+.advanced {
+  position: static;
+  height: auto;
+  overflow: visible;
+  background: var(--surface-alt);
+  border: 0;
+}
+
+.advanced .panel {
+  padding: 24px 28px 32px;
+  background: var(--surface-alt);
+  border: 0;
+  box-shadow: none;
+}
+
+.advanced label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.advanced textarea,
+.advanced input,
+.advanced select {
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.sensor-card[data-active="true"],
+.analysis-chip[data-active="true"] {
+  border-color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+/* --- map ---------------------------------------------------------------- */
+
+.workspace-intro-overlay {
+  top: 24px;
+  left: 24px;
+  max-width: 400px;
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--rule-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.workspace-intro-overlay .intro-lead {
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.workspace-intro-overlay .intro-note {
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+.workspace-intro-overlay .intro-stages,
+.imagery-cell:has(.workspace-intro-overlay) .imagery-empty,
+.map-area .map-panel > .hint {
+  display: none;
+}
+
+/* The image caption, set as a figure caption. */
+.map-area .imagery-caption {
+  top: auto;
+  bottom: 28px;
+  left: 16px;
+  right: auto;
+  max-width: calc(100% - 32px);
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--rule-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.map-area .imagery-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.map-area .imagery-sub {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.layer-bar {
+  top: 16px;
+  right: 16px;
+  gap: 0;
+  border: 1px solid var(--rule-ink);
+  background: var(--surface);
+}
+
+.layer-cell {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.layer-cell:first-child {
+  border-left: 0;
+}
+
+.layer-cell[data-active="true"] {
+  color: #ffffff;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.layer-cell[data-active="false"]:hover {
+  color: var(--ink);
+  background: var(--surface-alt);
+}
+
+.map-area .imagery-empty {
+  inset: auto;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, calc(100% - 32px));
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--rule-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.map-area .imagery-empty-label {
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.map-area .imagery-empty-note {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+/* --- focus -------------------------------------------------------------- */
+
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-body);
+}
+
+:focus-visible {
+  outline: 2px solid var(--geo-blue);
+  outline-offset: 2px;
+}
+
+/* --- tablet and phone --------------------------------------------------- */
+
+@media (max-width: 1023px) {
+  .app-main {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    padding: 0;
+    gap: 0;
+  }
+
+  .sidebar {
+    display: contents;
+  }
+
+  .map-area {
+    height: 60vh;
+    min-height: 340px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .query-card { order: 1; }
+  .pipeline-strip { order: 2; }
+  .answer-panel { order: 3; }
+  .map-area { order: 4; }
+  .observation-panel { order: 5; }
+  .evidence-panel { order: 6; }
+  .advanced { order: 7; }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    gap: 16px;
+    padding: 0 20px;
+  }
+
+  .app-nav,
+  .app-header .model-selector {
+    display: none;
+  }
+
+  .sidebar .panel,
+  .sidebar .pipeline-strip,
+  .sidebar .query-card,
+  .advanced .panel {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .result-value {
+    font-size: 54px;
+  }
+
+  .layer-cell {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}
+
+/* Advanced search: field labels, not section kickers. */
+.sidebar .advanced .eyebrow,
+.sidebar .advanced .panel > h3,
+.advanced h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+/* Before the first question, only the question is shown beside the map. */
+.sidebar:has(.pipeline-state[data-state="idle"]):has(.evidence-panel > .hint:last-child)
+  :is(.answer-panel, .evidence-panel) {
+  display: none;
+}
+
+.model-selector select {
+  min-width: 230px;
+}
+
+/* "How we know": a quiet note under the answer, not a boxed aside. */
+.how-we-know {
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+  border-left: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* The run summary under the question reads as text, not code. */
+.query-sub {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* Headline type: Aptos Display (or its web fallback) for figures and titles. */
+.result-value,
+.interpretation-headline,
+.app-header h1 {
+  font-family: var(--font-display);
+}
+
+.result-value {
+  font-weight: 600;
+  color: var(--geo-blue);
+}
+
+.app-header h1 {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Evidence in the sidebar: one column - the readout first, then the record -
+   so long scene ids never wrap letter by letter. */
+.sidebar .evidence-body,
+.sidebar .evidence-body[data-single="true"] {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 20px;
+}
+
+.sidebar .evidence-body .index-readout,
+.sidebar .evidence-body .index-readouts {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.sidebar .evidence-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+}
+
+.sidebar .evidence-grid dd {
+  overflow-wrap: anywhere;
+}
+
+.sidebar .evidence-grid dd code,
+.sidebar .evidence-grid dd {
+  font-family: var(--font-body);
+}
+
+.sidebar .how-we-know,
+.what-i-see .how-we-know {
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* Phones: layer buttons along the bottom of the map, the caption at the top,
+   and the intro card inside the map. */
+@media (max-width: 640px) {
+  .layer-bar {
+    top: auto;
+    bottom: 34px;
+    left: 12px;
+    right: auto;
+    flex-wrap: nowrap;
+  }
+
+  .map-area .imagery-caption {
+    top: 12px;
+    bottom: auto;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+
+  .workspace-intro-overlay {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    padding: 14px 16px;
+  }
+
+  .workspace-intro-overlay .intro-lead {
+    font-size: 16px;
+  }
+
+  .workspace-intro-overlay .intro-note {
+    display: none;
+  }
 }

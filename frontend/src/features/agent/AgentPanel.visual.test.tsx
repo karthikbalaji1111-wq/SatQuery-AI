@@ -18,13 +18,13 @@ import { observationOf, outcomeOf, resultSummary, runStages } from "./resultMode
 
 function answerPanel(): HTMLElement {
   return screen
-    .getByRole("heading", { name: "Analysis result" })
+    .getByRole("heading", { name: "Answer" })
     .closest("section") as HTMLElement;
 }
 
 function observationPanel(): HTMLElement {
   return screen
-    .getByRole("heading", { name: "Visual observation" })
+    .getByRole("heading", { name: "Image description" })
     .closest("section") as HTMLElement;
 }
 

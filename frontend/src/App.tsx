@@ -20,10 +20,7 @@ import {
   evidenceFilename,
 } from "./features/agent/evidenceReport";
 import { MapPanel } from "./features/map/MapPanel";
-import {
-  LocatorPlaceholder,
-  WorkspaceIntro,
-} from "./features/workspace/WorkspaceIntro";
+import { WorkspaceIntro } from "./features/workspace/WorkspaceIntro";
 import { QueryPanel } from "./features/query/QueryPanel";
 import type { ManualEvidence } from "./features/query/QueryPanel";
 
@@ -40,15 +37,9 @@ function BrandGlyph() {
 }
 
 /**
- * The workspace: a three-column geospatial instrument.
- *
- *   LEFT    query configuration - location, window, sensor, task, candidates
- *   CENTRE  the query, the pipeline, the satellite imagery, the evidence
- *   RIGHT   footprint context, the grounded answer, the model's observation
- *
- * The columns are real containers rather than bands of one grid, because they
- * carry different vertical rhythms. The agent's state lives in `useAgentRun`
- * so its regions can sit in two different columns while reading from one run.
+ * The workspace: a sidebar with the question, the result, the evidence and an
+ * advanced search form, beside a full-height map. The agent's state lives in
+ * `useAgentRun` so every panel reads from one run.
  */
 export function App() {
   // The most recent scene preview, held here only so the map can draw it.
@@ -184,21 +175,17 @@ export function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <BrandGlyph />
-        {/* The accessible name stays "SatQuery": the AI mark is decorative and
-            hidden, so assistive tech and tests read one product name. */}
-        <h1>
-          SatQuery&#8202;
-          <span className="brand-mark" aria-hidden="true">
-            AI
-          </span>
-        </h1>
-        <div className="rule-v" aria-hidden="true" />
-        <p>Interactive Remote Sensing Analysis</p>
+        <a className="brand" href="/" aria-label="SatQuery home">
+          <BrandGlyph />
+          <h1>SatQuery</h1>
+        </a>
+        <nav className="app-nav" aria-label="Main">
+          <a href="/">Home</a>
+          <a href="/app" aria-current="page">
+            Workspace
+          </a>
+        </nav>
         <div className="header-spacer" />
-        {/* Capabilities the backend actually exposes, not navigation to pages
-            that do not exist. */}
-        <span className="header-caps">S2 · S1</span>
         {/* Selection only - no key reaches the browser. It changes the
             inference backend for the next run and nothing else. */}
         <ModelSelector
@@ -210,64 +197,10 @@ export function App() {
       </header>
 
       <main className="app-main">
-        <aside className="col-config" aria-label="Query configuration">
-          <QueryPanel
-            key={manualEpoch}
-            onStart={() => {
-              run.clear();
-              setManual(null);
-            }}
-            onImagery={setImagery}
-            onNdwi={setNdwi}
-            onChange={setChange}
-            onAoi={setAoi}
-            runContext={runContextFrom(run.result)}
-            onEvidence={mergeManual}
-          />
-        </aside>
-
-        <div className="col-centre" data-empty={!hasGeography && !run.busy}>
+        {/* Left: the question and everything it produced, in reading order. */}
+        <div className="sidebar">
           <AgentQueryCard run={run} />
           <AgentPipeline run={run} />
-          <div className="imagery-cell">
-            {/* Map-first: the real MapLibre map is the workspace from the first
-                paint, opening on a neutral world view rather than on a place
-                nobody asked about. Until a query resolves geography, the intro
-                is layered over it - never in place of it. */}
-            <MapPanel
-              aoi={aoi}
-              imagery={imagery}
-              ndwi={ndwi}
-              change={change}
-              busy={run.busy}
-              stale={run.stale}
-            />
-            {!hasGeography && <WorkspaceIntro busy={run.busy} overlay />}
-          </div>
-          <AgentEvidencePanel
-            evidence={run.displayed?.evidence ?? null}
-            manual={manual}
-            bbox={aoi}
-            busy={run.busy}
-            stale={run.stale}
-          />
-        </div>
-
-        <div className="col-rail">
-          <section className="panel footprint-panel" aria-label="Footprint">
-            <header className="panel-head">
-              <span className="eyebrow">Footprint</span>
-              <span className="panel-source">WGS 84 · EPSG:4326</span>
-            </header>
-            <div className="locator-cell">
-              {aoi ? (
-                <MapPanel aoi={aoi} variant="locator" />
-              ) : (
-                <LocatorPlaceholder />
-              )}
-            </div>
-          </section>
-
           <AgentAnswerPanel
             result={run.displayed}
             asked={run.stale ? null : run.asked}
@@ -282,6 +215,44 @@ export function App() {
             stale={run.stale}
             onExport={hasCompletedResult ? exportEvidence : undefined}
           />
+          <AgentEvidencePanel
+            evidence={run.displayed?.evidence ?? null}
+            manual={manual}
+            bbox={aoi}
+            busy={run.busy}
+            stale={run.stale}
+          />
+          <aside className="advanced" aria-label="Advanced search">
+            <QueryPanel
+              key={manualEpoch}
+              onStart={() => {
+                run.clear();
+                setManual(null);
+              }}
+              onImagery={setImagery}
+              onNdwi={setNdwi}
+              onChange={setChange}
+              onAoi={setAoi}
+              runContext={runContextFrom(run.result)}
+              onEvidence={mergeManual}
+            />
+          </aside>
+        </div>
+
+        {/* Right: the map. It is always mounted; until a question resolves a
+            place, a short intro sits over it - never in place of it. */}
+        <div className="map-area" data-empty={!hasGeography && !run.busy}>
+          <div className="imagery-cell">
+            <MapPanel
+              aoi={aoi}
+              imagery={imagery}
+              ndwi={ndwi}
+              change={change}
+              busy={run.busy}
+              stale={run.stale}
+            />
+            {!hasGeography && <WorkspaceIntro busy={run.busy} overlay />}
+          </div>
         </div>
       </main>
     </div>

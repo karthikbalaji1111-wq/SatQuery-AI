@@ -749,7 +749,7 @@ export function QueryPanel({
 
   return (
     <section className="panel" aria-labelledby="query-heading">
-      <h2 id="query-heading">Query configuration</h2>
+      <h2 id="query-heading">Advanced search</h2>
 
       <ConfigSummary context={runContext ?? manualContext} />
 

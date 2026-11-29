@@ -109,7 +109,7 @@ async function askAndWait(question: string = QUESTION) {
   askQuestion(question);
   await waitFor(() =>
     expect(
-      screen.getByRole("heading", { name: "Pipeline" }).closest("section"),
+      screen.getByRole("heading", { name: "Progress" }).closest("section"),
     ).not.toHaveTextContent(/No run yet/),
   );
 }
@@ -226,10 +226,10 @@ describe("AgentPanel - successful result", () => {
     // observation and evidence split. (This fixture carries no model
     // observation; its heading is covered by the visual-observation suite.)
     const order = [
-      "Natural-language query",
-      "Pipeline",
-      "Analysis result",
-      "Deterministic evidence",
+      "Ask SatQuery",
+      "Progress",
+      "Answer",
+      "Evidence",
     ];
     const positions = order.map((label) => headings.indexOf(label));
 
@@ -256,7 +256,7 @@ describe("AgentPanel - successful result", () => {
 
     // Which tools ran is the execution stage list now; there is no separate
     // "Tools selected" section in this composition.
-    const tools = screen.getByRole("heading", { name: "Pipeline" })
+    const tools = screen.getByRole("heading", { name: "Progress" })
       .closest("section") as HTMLElement;
     expect(within(tools).getByText("stac_search")).toBeInTheDocument();
     expect(within(tools).getByText("ndwi_compute")).toBeInTheDocument();
@@ -295,7 +295,7 @@ describe("AgentPanel - successful result", () => {
 
     // Which tools ran is the execution stage list now; there is no separate
     // "Tools selected" section in this composition.
-    const tools = screen.getByRole("heading", { name: "Pipeline" })
+    const tools = screen.getByRole("heading", { name: "Progress" })
       .closest("section") as HTMLElement;
     expect(
       within(tools).getByText("ndwi_temporal"),
@@ -329,7 +329,7 @@ describe("AgentPanel - successful result", () => {
 
     await askAndWait();
 
-    const execution = screen.getByRole("heading", { name: "Pipeline" })
+    const execution = screen.getByRole("heading", { name: "Progress" })
       .closest("section") as HTMLElement;
     expect(within(execution).getByText("stac_search")).toBeInTheDocument();
     expect(within(execution).getByText("ndwi_compute")).toBeInTheDocument();
@@ -352,7 +352,7 @@ describe("AgentPanel - successful result", () => {
 
     await askAndWait();
 
-    const evidence = screen.getByRole("heading", { name: "Deterministic evidence" })
+    const evidence = screen.getByRole("heading", { name: "Evidence" })
       .closest("section") as HTMLElement;
     expect(within(evidence).getByText("ndwi.ndwi_mean")).toBeInTheDocument();
     // Twice by design: the index readout headlines it, the citation row below
@@ -406,7 +406,7 @@ describe("AgentPanel - successful result", () => {
 
     await askAndWait();
 
-    const answer = screen.getByRole("heading", { name: "Analysis result" })
+    const answer = screen.getByRole("heading", { name: "Answer" })
       .closest("section") as HTMLElement;
     const labels = [...answer.querySelectorAll(".metric-pair dt")].map(
       (node) => node.textContent,
@@ -449,7 +449,7 @@ describe("AgentPanel - successful result", () => {
 
     await askAndWait();
 
-    const answer = screen.getByRole("heading", { name: "Analysis result" })
+    const answer = screen.getByRole("heading", { name: "Answer" })
       .closest("section") as HTMLElement;
     expect(answer.querySelector(".metric-pair")).toBeNull();
   });
@@ -464,7 +464,7 @@ describe("AgentPanel - successful result", () => {
 
     await askAndWait();
 
-    const evidence = screen.getByRole("heading", { name: "Deterministic evidence" })
+    const evidence = screen.getByRole("heading", { name: "Evidence" })
       .closest("section") as HTMLElement;
     expect(within(evidence).getByText(/no evidence/i)).toBeInTheDocument();
   });
@@ -483,7 +483,7 @@ describe("AgentPanel - withheld and unavailable answers", () => {
 
     await askAndWait();
 
-    const answer = screen.getByRole("heading", { name: "Analysis result" })
+    const answer = screen.getByRole("heading", { name: "Answer" })
       .closest("section") as HTMLElement;
     expect(
       within(answer).queryByText("The mean NDWI was 0.2777 index."),
@@ -499,7 +499,7 @@ describe("AgentPanel - withheld and unavailable answers", () => {
 
     await askAndWait();
 
-    const evidence = screen.getByRole("heading", { name: "Deterministic evidence" })
+    const evidence = screen.getByRole("heading", { name: "Evidence" })
       .closest("section") as HTMLElement;
     expect(within(evidence).getByText("ndwi.ndwi_mean")).toBeInTheDocument();
   });
@@ -512,10 +512,10 @@ describe("AgentPanel - withheld and unavailable answers", () => {
 
     await askAndWait();
 
-    const evidence = screen.getByRole("heading", { name: "Deterministic evidence" })
+    const evidence = screen.getByRole("heading", { name: "Evidence" })
       .closest("section") as HTMLElement;
     expect(within(evidence).getByText("ndwi.ndwi_mean")).toBeInTheDocument();
-    const answer = screen.getByRole("heading", { name: "Analysis result" })
+    const answer = screen.getByRole("heading", { name: "Answer" })
       .closest("section") as HTMLElement;
     expect(within(answer).getByText(/written summary is missing/i)).toBeInTheDocument();
   });
@@ -543,7 +543,7 @@ describe("AgentPanel - withheld and unavailable answers", () => {
     // now the context strip, and which tools ran is the execution stage list.
     // With no plan, both must stay empty rather than echo the question back as
     // though it had been understood.
-    const execution = screen.getByRole("heading", { name: "Pipeline" })
+    const execution = screen.getByRole("heading", { name: "Progress" })
       .closest("section") as HTMLElement;
     expect(
       within(execution).getByText(/no stages executed yet/i),
@@ -585,7 +585,7 @@ describe("AgentPanel - request failures", () => {
     );
     // The Answer band is part of the composition and always present; what must
     // never happen is it presenting an answer when the request failed.
-    const answer = screen.getByRole("heading", { name: "Analysis result" })
+    const answer = screen.getByRole("heading", { name: "Answer" })
       .closest("section") as HTMLElement;
     expect(within(answer).getByText(/Run an analysis to produce/i)).toBeInTheDocument();
     expect(within(answer).queryByText(/provider down/)).not.toBeInTheDocument();
@@ -708,7 +708,7 @@ async function askWith(body: unknown) {
   fireEvent.click(screen.getByRole("button", { name: /^run analysis$/i }));
   await waitFor(() =>
     expect(
-      screen.getByRole("heading", { name: "Pipeline" }).closest("section"),
+      screen.getByRole("heading", { name: "Progress" }).closest("section"),
     ).not.toHaveTextContent(/No run yet/),
   );
 }
@@ -719,7 +719,7 @@ describe("AgentPanel - visual observation", () => {
     // Appears both as the observation and (here) as the synthesised answer -
     // scope to the observation block rather than asserting global uniqueness.
     const block = screen
-      .getByRole("heading", { name: "Visual observation" })
+      .getByRole("heading", { name: "Image description" })
       .closest("section") as HTMLElement;
     expect(
       within(block).getByText(/Water is visible along the eastern shoreline\./),
@@ -790,9 +790,9 @@ describe("AgentPanel - visual observation", () => {
     const headings = screen
       .getAllByRole("heading")
       .map((node) => node.textContent);
-    const answer = headings.indexOf("Analysis result");
-    const observation = headings.indexOf("Visual observation");
-    const evidence = headings.indexOf("Deterministic evidence");
+    const answer = headings.indexOf("Answer");
+    const observation = headings.indexOf("Image description");
+    const evidence = headings.indexOf("Evidence");
 
     // Direction B §1: the answer is band 3; the interpretation and the
     // computed values split band 4 beneath it, never sharing a container.
@@ -803,7 +803,7 @@ describe("AgentPanel - visual observation", () => {
 
   it("labels the visual tool readably in the plan", async () => {
     await askWith(visualResult());
-    expect(screen.getAllByText(/Visual observation/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Image description/i).length).toBeGreaterThan(0);
   });
 
   it("does not render a visual observation as a measurement", async () => {
@@ -940,7 +940,7 @@ describe("AgentPanel - map handoff", () => {
     });
 
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: "Analysis result" })),
+      expect(screen.getByRole("heading", { name: "Answer" })),
     );
     expect(onImagery).toHaveBeenLastCalledWith(null);
   });
@@ -978,7 +978,7 @@ describe("AgentPanel - map handoff", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Analysis result" }),
+        screen.getByRole("heading", { name: "Answer" }),
       ).toBeInTheDocument(),
     );
   });
@@ -995,7 +995,7 @@ describe("AgentPanel - run state honesty", () => {
       evidence: { items: [], execution: null, analysis: null },
     });
 
-    const execution = screen.getByRole("heading", { name: "Pipeline" })
+    const execution = screen.getByRole("heading", { name: "Progress" })
       .closest("section") as HTMLElement;
     expect(within(execution).getByText(/^Not run$/)).toBeInTheDocument();
     expect(within(execution).queryByText(/^Complete$/)).not.toBeInTheDocument();
@@ -1144,7 +1144,7 @@ describe("AgentPanel - honest imagery degradation", () => {
     await askAndWait();
 
     const evidence = screen
-      .getByRole("heading", { name: "Deterministic evidence" })
+      .getByRole("heading", { name: "Evidence" })
       .closest("section") as HTMLElement;
 
     expect(
@@ -1277,7 +1277,7 @@ describe("AgentPanel - location service unavailable", () => {
     await askWith(locationOutage(45));
 
     const panel = screen
-      .getByRole("heading", { name: "Analysis result" })
+      .getByRole("heading", { name: "Answer" })
       .closest("section") as HTMLElement;
     const notice = within(panel).getByRole("status");
     expect(notice).toHaveAttribute("data-kind", "location_unavailable");
@@ -1290,7 +1290,7 @@ describe("AgentPanel - location service unavailable", () => {
     await askWith(locationOutage(45));
 
     const panel = screen
-      .getByRole("heading", { name: "Analysis result" })
+      .getByRole("heading", { name: "Answer" })
       .closest("section") as HTMLElement;
     expect(panel).not.toHaveTextContent(/Insufficient evidence/i);
     expect(document.querySelector(".clarification")).toBeNull();
@@ -1302,7 +1302,7 @@ describe("AgentPanel - location service unavailable", () => {
     await askWith(locationOutage(45));
 
     const pipeline = screen
-      .getByRole("heading", { name: "Pipeline" })
+      .getByRole("heading", { name: "Progress" })
       .closest("section") as HTMLElement;
     await waitFor(() =>
       expect(within(pipeline).getByText("Location unavailable")).toBeInTheDocument(),
@@ -1314,7 +1314,7 @@ describe("AgentPanel - location service unavailable", () => {
     await askWith(locationOutage(null));
 
     const notice = within(
-      screen.getByRole("heading", { name: "Analysis result" }).closest("section") as HTMLElement,
+      screen.getByRole("heading", { name: "Answer" }).closest("section") as HTMLElement,
     ).getByRole("status");
     expect(notice).toHaveTextContent("Try again shortly.");
     expect(notice).not.toHaveTextContent(/Try again in about/);
@@ -1573,7 +1573,7 @@ describe("AgentAnswerPanel - completed result is origin-independent", () => {
   it("still says it is working while a run is in flight", () => {
     render(<AgentAnswerPanel result={null} manualComplete busy />);
 
-    expect(screen.getByRole("status").textContent).toMatch(/Analysing/i);
+    expect(screen.getByRole("status").textContent).toMatch(/Working on it/i);
   });
 });
 
@@ -1736,7 +1736,7 @@ describe("AgentPanel - clarification", () => {
     await askAndWait("Show vegetation around Chennai");
 
     const pipeline = screen
-      .getByRole("heading", { name: "Pipeline" })
+      .getByRole("heading", { name: "Progress" })
       .closest("section") as HTMLElement;
     await waitFor(() =>
       expect(within(pipeline).getByText("Needs clarification")).toBeInTheDocument(),

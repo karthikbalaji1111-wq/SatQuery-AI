@@ -122,19 +122,3 @@ export function WorkspaceIntro({
     </section>
   );
 }
-
-/**
- * The right rail's locator, before an area of interest exists.
- *
- * Same reasoning as above: a locator that has not been told where to look
- * should say so, not point at a default.
- */
-export function LocatorPlaceholder() {
-  return (
-    <div className="locator-placeholder">
-      <p className="hint">
-        The area of interest appears here once a query resolves a location.
-      </p>
-    </div>
-  );
-}

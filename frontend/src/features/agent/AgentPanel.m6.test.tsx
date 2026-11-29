@@ -65,12 +65,12 @@ function controlledFetch() {
 
 function answerPanel(): HTMLElement {
   return screen
-    .getByRole("heading", { name: "Analysis result" })
+    .getByRole("heading", { name: "Answer" })
     .closest("section") as HTMLElement;
 }
 
 function pipeline(): HTMLElement {
-  return screen.getByRole("heading", { name: "Pipeline" }).closest("section") as HTMLElement;
+  return screen.getByRole("heading", { name: "Progress" }).closest("section") as HTMLElement;
 }
 
 function context(panel: HTMLElement): Record<string, string> {
@@ -272,7 +272,7 @@ describe("M6 outcome states stay distinct", () => {
 describe("M6 evidence panel", () => {
   function evidencePanel(): HTMLElement {
     return screen
-      .getByRole("heading", { name: "Deterministic evidence" })
+      .getByRole("heading", { name: "Evidence" })
       .closest("section") as HTMLElement;
   }
 
@@ -557,7 +557,7 @@ describe("audit: the geocoder's match is shown beside the typed place", () => {
   it("the evidence records the full match verbatim", () => {
     render(<AgentEvidencePanel evidence={NDVI_LALBAGH_STOP.evidence} />);
     const panel = screen
-      .getByRole("heading", { name: "Deterministic evidence" })
+      .getByRole("heading", { name: "Evidence" })
       .closest("section") as HTMLElement;
     expect(within(panel).getByText("Geocoder match").nextSibling).toHaveTextContent(
       "Lalbagh, Rashtriya Vidyalaya Road, Kankanpalya, Ashoka Pillar, Bengaluru, Karnataka, India · railway · stop",
