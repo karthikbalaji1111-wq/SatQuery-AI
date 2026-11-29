@@ -1,0 +1,37 @@
+name: Uptime
+
+# Checks the live site every 10 minutes. A failed run means the backend is not
+# ready or the website is down, and GitHub emails the repository owner.
+#
+# It also keeps the free Render instance awake, so the first visitor does not
+# wait about 30 seconds for it to start. One always-on service fits inside
+# Render's 750 free instance hours a month. GitHub pauses scheduled workflows
+# after 60 days without repository activity; re-enable it from the Actions tab.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Backend is ready
+        run: |
+          curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 10 \
+            https://satquery-ai-api-rbdt.onrender.com/ready
+      - name: Website is up
+        run: |
+          curl --fail --silent --show-error --max-time 30 --output /dev/null \
+            https://satquery-ai-rouge.vercel.app/
+          curl --fail --silent --show-error --max-time 30 --output /dev/null \
+            https://satquery-ai-rouge.vercel.app/app

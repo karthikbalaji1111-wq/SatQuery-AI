@@ -101,7 +101,7 @@ services:
       # geocodes, in the background, through the same cache, pacing and 429
       # cooldown as any request.
       - key: SATQUERY_GEOCODER_WARM_PLACES
-        value: "Marina Beach, Chennai;Cubbon Park, Bengaluru;Ameerpet, Hyderabad"
+        value: "Marina Beach, Chennai;Cubbon Park, Bengaluru;Ameerpet, Hyderabad;Hussain Sagar, Hyderabad;Chennai;Dal Lake"
 
       # The deterministic pipeline needs no AI provider. The natural-language
       # agent does: set the key for the selected provider, or leave all blank.

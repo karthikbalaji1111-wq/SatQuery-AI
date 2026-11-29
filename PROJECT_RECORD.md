@@ -145,7 +145,7 @@ Core intended capabilities:
 Current HEAD represents the completed Agentic Orchestration phase, plus a
 provider abstraction (Gemini + NVIDIA), a MapLibre frontend and a Direction B
 UI. Test baselines quoted in the historical sections below are superseded; the
-current figures are in section 36 (large areas and two-date comparisons). Section 23 (the scientific core,
+current figures are in section 37 (redesign and pre-final audit). Section 23 (the scientific core,
 M1-M5) supersedes any statement below that the optical indices are not
 cloud-masked, section 24 supersedes any statement that the typed query box
 or `/query/parse` needs an AI provider, and section 34 supersedes section 24's
@@ -3229,3 +3229,49 @@ verified on Render's free CPU.
 | `ruff check .` / `git diff --check` | clean / clean |
 | `npm run test` | **577 passed** (574 at section 35) |
 | `npm run lint` / `typecheck` / `build` | clean / clean / builds |
+
+---
+
+## 37. Redesign and pre-final audit - IMPLEMENTED (2026-11-29)
+
+**Redesign** (PR #20, merged as `2a6d853`). The workspace and landing page
+follow the official sites of Copernicus Data Space, Planet, Esri and Google
+Earth Engine: Aptos Display / Aptos where the visitor has them (Hanken Grotesk
+otherwise), navy ink, slate greys, one Copernicus-style navy, hairlines
+instead of cards. The landing hero is a real Sentinel-2 image of the Chennai
+coast (4 January 2025) fetched through SatQuery's own imagery endpoint. The 3D
+globe and three.js are gone. Headings renamed: Ask SatQuery, Progress, Answer,
+Image description, Evidence, Advanced search.
+
+**Geocoder statuses** (PR #21, `18c3277`). Any geocoder status of 500 or
+above (the public service answered Render's shared address with 629) is
+retried and then reported as `geocoding_unavailable`; 403 at once. Before, 629
+fell through to "Insufficient evidence".
+
+**Audit, verified live** (Render + Vercel at `18c3277`): 12 questions - NDVI
+0.5204, NDBI -0.02482, SAR VV -5.444 / VH -17.85 dB, NDWI comparison +0.12,
+NDVI comparison -0.01009, Hussain Sagar NDWI -0.1955, a visual question
+(image shown, description unavailable, no AI key), and Karnataka too large,
+"Analyze Chennai", missing date, ships, an unknown place - each refused or
+asked back correctly. All of Chennai: NDVI 0.06766 in 27 s. CORS rejects other
+origins; caller-chosen AI is 403; a 1.2 MB body is 413; `/metrics` is 404.
+Git history holds no real key (only `*_SENTINEL` test canaries).
+
+**Fixed by the audit:** security headers on the API and the website (above,
+DEPLOYMENT.md "Security headers"), year-long caching of fingerprinted assets,
+`nginx -t` in the image build, an uptime workflow that also keeps the free
+instance awake, and more warm-up places for the demo.
+
+**Still open (owner decisions):** a paid instance with staging; an owned or
+contracted geocoder and tile server; revoking the keys in the local
+`backend/.env` and zip archives; an external accuracy study.
+
+### Baseline - VERIFIED
+
+| Check | Result |
+| --- | --- |
+| `pytest -q` | **3232 passed** (3228 + 4 security-header tests), coverage 96% |
+| `ruff check .` / `git diff --check` / secret scan | clean |
+| `npm run test` | **566 passed**, coverage 94% |
+| `npm run lint` / `typecheck` / `build` | clean |
+| `pip-audit` / `npm audit` | 0 known vulnerabilities |

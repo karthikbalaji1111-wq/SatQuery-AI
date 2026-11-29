@@ -16,6 +16,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.limits import install_request_limits
 from app.core.logging import configure_logging, get_logger
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.core.telemetry import Metrics, RequestTelemetryMiddleware
 from app.core.telemetry import router as telemetry_router
 from app.services.geospatial.nominatim import warm_geocoder_cache, warm_places
@@ -81,6 +82,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # and carries a request id.
     app.state.metrics = Metrics()
     app.add_middleware(RequestTelemetryMiddleware, metrics=app.state.metrics)
+    # Outside even that, so every response - a refusal included - carries them.
+    app.add_middleware(
+        SecurityHeadersMiddleware, hsts=settings.is_production
+    )
 
     register_exception_handlers(app)
     # Built from THIS application's settings, not from an import-time singleton.
