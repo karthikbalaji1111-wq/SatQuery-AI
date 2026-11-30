@@ -45,7 +45,7 @@ import {
   type ResultBody,
   type RunStage,
 } from "./resultModel";
-import { decibels, pixelCount as pixels, signedIndex } from "./format";
+import { areaKm2, decibels, pixelCount as pixels, share, signedIndex } from "./format";
 import {
   describeObservation,
   formatDay,
@@ -95,6 +95,12 @@ const EXAMPLE_QUESTIONS = [
     question:
       "Compare water at Marina Beach, Chennai between January 2024 and January 2025.",
   },
+  // A real flood: the 2018 Kerala floods, between two radar passes of the
+  // same satellite track (verified to return a flood map).
+  {
+    label: "Flood map",
+    question: "Map flooding in Kuttanad, Kerala between 28 July 2018 and 21 August 2018.",
+  },
 ];
 
 /**
@@ -121,6 +127,7 @@ const TOOL_STAGES: Record<AgentToolName, string> = {
   sar_backscatter_statistics: "sar_backscatter",
   temporal_ndwi_statistics: "ndwi_temporal",
   rs_model_analysis: "vlm_observe",
+  flood_mapping: "flood_map",
 };
 
 const TOOL_KINDS: Record<AgentToolName, string> = {
@@ -130,6 +137,7 @@ const TOOL_KINDS: Record<AgentToolName, string> = {
   sar_backscatter_statistics: "index",
   temporal_ndwi_statistics: "index",
   rs_model_analysis: "model",
+  flood_mapping: "index",
 };
 
 /**
@@ -426,8 +434,8 @@ export function AgentQueryCard({ run }: { run: AgentRun }) {
 
       <p id="agent-capabilities" className="query-hint">
         Ask for vegetation (NDVI), water (NDWI), built-up area (NDBI), radar
-        backscatter, or how any of the three changed between two periods — for a named place
-        and month. Enter to run.
+        backscatter, how any of the three changed between two periods, or a radar
+        flood map between two dates — for a named place and month. Enter to run.
       </p>
 
       {step === undefined ? (
@@ -1388,6 +1396,62 @@ function qualityText(quality: Quality): string {
  */
 function ResultCard({ body, change }: { body: ResultBody; change?: string }) {
   switch (body.kind) {
+    case "flood": {
+      const r = body.reading;
+      if (r.mode === "pair") {
+        return (
+          <div className="result-card" data-kind="flood">
+            <p className="result-op">
+              Flood map <span className="result-op-code">· Sentinel-1 radar, two dates</span>
+            </p>
+            <p className="result-question">Newly flooded</p>
+            <p className="result-value">{r.flooded === null ? "—" : areaKm2(r.flooded)}</p>
+            {r.share !== null && (
+              <p className="result-sub">{share(r.share)} of the area analysed</p>
+            )}
+            <dl className="result-sar">
+              {r.permanent !== null && (
+                <div>
+                  <dt>Water on both dates</dt>
+                  <dd>{areaKm2(r.permanent)}</dd>
+                </div>
+              )}
+              {r.receded !== null && (
+                <div>
+                  <dt>Receded</dt>
+                  <dd>{areaKm2(r.receded)}</dd>
+                </div>
+              )}
+              {r.analysed !== null && (
+                <div>
+                  <dt>Area analysed</dt>
+                  <dd>{areaKm2(r.analysed)}</dd>
+                </div>
+              )}
+            </dl>
+            <p className="result-sub">
+              On the map: red is newly flooded, blue is water on both dates,
+              amber is water that receded. A measured change - no cause is
+              inferred.
+            </p>
+          </div>
+        );
+      }
+      return (
+        <div className="result-card" data-kind="flood">
+          <p className="result-op">
+            Water extent <span className="result-op-code">· Sentinel-1 radar</span>
+          </p>
+          <p className="result-value">{r.water === null ? "—" : areaKm2(r.water)}</p>
+          {r.share !== null && r.analysed !== null && (
+            <p className="result-sub">
+              {share(r.share)} of {areaKm2(r.analysed)} analysed
+            </p>
+          )}
+          <p className="result-sub">On the map, open water is shown in blue.</p>
+        </div>
+      );
+    }
     case "index":
       return (
         <div className="result-card" data-kind="index" data-count={body.readings.length}>
@@ -1672,6 +1736,20 @@ function ResultContextList({
     });
     const day = formatDay(scene.acquired);
     if (day) rows.push({ label: "Date", value: day, title: scene.acquired ?? undefined });
+  }
+  if (body.kind === "flood") {
+    const { before, after, mode } = body.reading;
+    const day = (side: typeof before) => formatDay(side.acquired) ?? side.period;
+    const value =
+      mode === "pair"
+        ? [day(before), day(after)].filter(Boolean).join(" → ")
+        : day(after);
+    if (value) {
+      rows.push({
+        label: mode === "pair" ? "Radar images" : "Radar image",
+        value: `Sentinel-1 · ${value}`,
+      });
+    }
   }
   if (context.sceneCount !== null && body.kind !== "temporal") {
     rows.push({

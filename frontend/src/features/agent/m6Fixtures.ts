@@ -483,3 +483,64 @@ export const NDWI_WITH_LOOK_OBSERVED = visualRun({
   ],
   analysis: analysisResult({ analysis_outcomes: [{ name: "ndwi", status: "completed", reason: null }] }),
 });
+
+/**
+ * "Map flooding in Kuttanad, Kerala between 28 July 2018 and 21 August 2018" -
+ * the values the backend returned on real Sentinel-1 data (2026-11-30).
+ */
+export const FLOOD_KUTTANAD: AgentResult = (() => {
+  const baseline = { start_date: "2018-07-28", end_date: "2018-07-28" };
+  const target = { start_date: "2018-08-21", end_date: "2018-08-21" };
+  const intent = { location_query: "Kuttanad, Kerala", time_windows: { baseline, target }, modalities: ["sentinel-1-sar"], task: "visualize", temporal_mode: "compare" };
+  const p = plan(intent, { tool: "flood_mapping" });
+  const before = "S1A_IW_GRDH_1SDV_20180728T004108_20180728T004132_022987_027EB1_rtc";
+  const after = "S1A_IW_GRDH_1SDV_20180821T004109_20180821T004134_023337_0289D5_rtc";
+  const f = (name: string, value: number, unit: string) => item(`flood.${name}`, "flood", name, value, unit);
+  const rtc = (id: string, when: string) => ({ ...scene(id, when, "sentinel-1a", 0), collection: "sentinel-1-rtc", processing_level: "RTC" });
+  const overlay = {
+    scene_id: after, window_label: "target", media_type: "image/png",
+    image_base64: "iVBORw0KGgo=", width: 512, height: 640, crs: "EPSG:32643",
+    transform: [20, 0, 534950, 0, -20, 1070280],
+    corners_wgs84: [[76.35, 9.5], [76.5, 9.5], [76.5, 9.3], [76.35, 9.3]],
+    value_min: -12.6, value_max: -12.6, valid_pixel_count: 3569300,
+  };
+  return {
+    status: "ok",
+    answer: "The newly flooded area was 41.05 km². Permanent water covered 163.6 km². The receded area was 6.142 km². The newly flooded area was 11.5 percent of the area analysed. The area analysed was 356.9 km². The water threshold was -12.6 dB.",
+    failure: null, clarification: null,
+    trace: { plan: p, steps: okSteps(p), evidence_refs: ["flood.flood_flooded_area_km2"], answer_validation: PASS },
+    evidence: {
+      items: [
+        item("execution.sentinel-1-sar.baseline.scene_count", "execution", "sentinel-1-sar_baseline_scene_count", 2, "count"),
+        item("execution.sentinel-1-sar.target.scene_count", "execution", "sentinel-1-sar_target_scene_count", 4, "count"),
+        f("flood_flooded_area_km2", 41.0469, "km2"), f("flood_permanent_water_km2", 163.6012, "km2"),
+        f("flood_receded_area_km2", 6.1418, "km2"), f("flood_analysed_area_km2", 356.93, "km2"),
+        f("flood_flooded_percent", 11.4999, "%"), f("flood_threshold_db", -12.6, "dB"),
+        f("flood_paired_pixel_count", 3569300, "pixels"),
+        note("flood.warning.0", "flood", "Water threshold: -12.6 dB, set automatically (Otsu's method) from this area's radar values."),
+      ],
+      execution: {
+        plan: { intent, bbox: { west: 76.3, south: 9.3, east: 76.55, north: 9.55 } },
+        executed_modalities: ["sentinel-1-sar"], skipped_modalities: [],
+        windows: [
+          window("baseline", "2018-07-28", "2018-07-28", 2, rtc(before, "2018-07-28T00:41:20Z"), "sentinel-1-sar"),
+          window("target", "2018-08-21", "2018-08-21", 4, rtc(after, "2018-08-21T00:41:21Z"), "sentinel-1-sar"),
+        ],
+        catalog: "https://planetarycomputer.microsoft.com/api/stac/v1", catalogs: [], status: "completed", observations: null,
+      },
+      analysis: analysisResult({
+        analysis_outcomes: [{ name: "flood_mapping", status: "completed", reason: null }],
+        flood: {
+          mode: "pair", first_scene_id: before, first_acquired_at: "2018-07-28T00:41:20Z",
+          second_scene_id: after, second_acquired_at: "2018-08-21T00:41:21Z",
+          threshold_db: -12.6, threshold_method: "automatic", pixel_area_m2: 100,
+          analysed_pixel_count: 3569300, analysed_area_km2: 356.93, water_area_km2: 204.6481,
+          water_percent: 57.33, permanent_water_km2: 163.6012, flooded_area_km2: 41.0469,
+          receded_area_km2: 6.1418, flooded_percent: 11.4999, crs: "EPSG:32643",
+          transform: [10, 0, 534950, 0, -10, 1070280],
+          corners_wgs84: overlay.corners_wgs84, overlay, measurements: [], warnings: [],
+        },
+      }),
+    },
+  } as unknown as AgentResult;
+})();

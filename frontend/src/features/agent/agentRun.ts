@@ -243,7 +243,11 @@ export function useAgentRun({
       const { execution, analysis } = answer.evidence;
       onImagery?.(executedImagery(execution));
       onNdwi?.(analysis?.ndwi_overlay ?? null);
-      onChange?.(analysis?.temporal_comparison?.change?.overlay ?? null);
+      const flood = analysis?.flood?.overlay;
+      onChange?.(
+        analysis?.temporal_comparison?.change?.overlay ??
+          (flood ? { ...flood, kind: "flood" } : null),
+      );
 
       // The resolved extent, read straight from the plan the server validated.
       const bbox = execution?.plan.bbox ?? null;

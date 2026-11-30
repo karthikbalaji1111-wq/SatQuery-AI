@@ -501,7 +501,9 @@ function ImageryCaption({
   if (scene === null) return null;
 
   const title =
-    change !== null
+    change !== null && change.kind === "flood"
+      ? "Flood map · red newly flooded · blue water on both dates · amber receded"
+      : change !== null
       ? "NDWI change · later minus earlier"
       : ndwi !== null
         ? "Sentinel-2 · NDWI index"
@@ -719,6 +721,15 @@ function MapStatus({
             : imagery
               ? ` Scene ${imagery.scene_id} was retrieved but cannot be drawn here.`
               : ""}
+      </p>
+    );
+  }
+  if (hasChangeFootprint && change && change.kind === "flood") {
+    return (
+      <p className="hint">
+        Showing the radar flood map for scene {change.scene_id}. Red: newly
+        flooded. Blue: water on both dates. Amber: water that receded. Dry land
+        is transparent.
       </p>
     );
   }

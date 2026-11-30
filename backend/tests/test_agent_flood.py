@@ -214,3 +214,13 @@ def test_grounding_accepts_the_flood_figures_at_their_precision() -> None:
     checks = validate_answer(DraftAnswer(summary=claim, evidence_refs=ids), result.evidence)
     assert checks.numeric_grounding == "pass"
 
+
+
+def test_a_flood_map_does_not_fetch_the_plain_radar_picture() -> None:
+    steps = interpret(KERALA, today=TODAY).plan().steps
+    assert steps[0].tool == "execute_query"
+    assert steps[0].include_imagery is False  # type: ignore[union-attr]
+    other = interpret(
+        "Analyze SAR backscatter around Marina Beach, Chennai in January 2025", today=TODAY
+    )
+    assert other.plan().steps[0].include_imagery is True  # type: ignore[union-attr]

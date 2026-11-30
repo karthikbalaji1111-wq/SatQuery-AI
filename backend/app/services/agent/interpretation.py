@@ -885,7 +885,9 @@ class QueryInterpretation:
         steps: list[ToolCall] = [
             ExecuteQueryParams(
                 intent=self.intent(),
-                include_imagery=True,
+                # A flood map is its own picture; the plain radar image under
+                # it adds nothing and costs two more reads.
+                include_imagery="flood" not in self.analyses,
                 sar_polarization=self.sar_polarization,
             )
         ]

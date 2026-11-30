@@ -4746,3 +4746,9 @@ textarea {
 .index-ramp {
   background: linear-gradient(90deg, #e6e6e6, #000000);
 }
+
+/* Flood card: areas read in the same type as the rest of the answer. */
+.result-card[data-kind="flood"] .result-sar dd {
+  font-family: var(--font-body);
+  font-weight: 600;
+}

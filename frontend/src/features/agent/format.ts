@@ -20,3 +20,22 @@ export function decibels(value: number): string {
 export function pixelCount(value: number): string {
   return Math.round(value).toLocaleString("en-US");
 }
+
+/**
+ * Four significant figures, the precision the answer sentence states: "41.05",
+ * "163.6", "0.5865". Large values keep their whole part: "1,234".
+ */
+function fourFigures(value: number): string {
+  if (Math.abs(value) >= 1000) return Math.round(value).toLocaleString("en-US");
+  return String(Number(value.toPrecision(4)));
+}
+
+/** An area in square kilometres: "41.05 km²". */
+export function areaKm2(value: number): string {
+  return `${fourFigures(value)} km²`;
+}
+
+/** A share of an area, in percent: "11.5%". */
+export function share(value: number): string {
+  return `${fourFigures(value)}%`;
+}
