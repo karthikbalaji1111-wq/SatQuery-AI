@@ -258,6 +258,7 @@ def test_every_registered_tool_can_still_be_planned() -> None:
         "temporal_ndwi_statistics": {"tool": "temporal_ndwi_statistics"},
         "spectral_indices": INDICES,
         "rs_model_analysis": VISUAL,
+        "flood_mapping": {"tool": "flood_mapping"},
     }
     assert set(usable) == set(REGISTERED_TOOLS), "a tool lost its planning case"
 

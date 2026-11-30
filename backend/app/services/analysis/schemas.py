@@ -558,6 +558,39 @@ class SarBackscatterResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class FloodMapResult(BaseModel):
+    """Water extent for one date, or a flood map for two."""
+
+    mode: Literal["single", "pair"]
+    #: The earlier scene of a pair; ``None`` for a single date.
+    first_scene_id: str | None = None
+    first_acquired_at: datetime | None = None
+    #: The single scene, or the later scene of a pair.
+    second_scene_id: str
+    second_acquired_at: datetime | None = None
+    threshold_db: float
+    threshold_method: Literal["automatic", "standard"]
+    #: Area of one pixel on the analysis grid, in m2.
+    pixel_area_m2: float
+    #: Pixels measured: valid on the date (single) or on both dates (pair).
+    analysed_pixel_count: int
+    analysed_area_km2: float
+    #: Single date: water now. Pair: water on the later date.
+    water_area_km2: float
+    water_percent: float
+    #: Pair only.
+    permanent_water_km2: float | None = None
+    flooded_area_km2: float | None = None
+    receded_area_km2: float | None = None
+    flooded_percent: float | None = None
+    crs: str
+    transform: list[float] = Field(min_length=6, max_length=6)
+    corners_wgs84: list[list[float]] = Field(min_length=4, max_length=4)
+    overlay: NdwiOverlay | None = None
+    measurements: list[Measurement] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
 class AnalysisRequest(BaseModel):
     """Input to the analysis boundary.
 
@@ -599,6 +632,9 @@ class AnalysisRequest(BaseModel):
     temporal_index: Literal["ndwi", "ndvi", "ndbi"] = "ndwi"
     #: Quantitative Sentinel-1 RTC backscatter (VV and VH) for one SAR window.
     include_sar_backscatter: bool = False
+    #: Radar water mapping from Sentinel-1 VV: water extent for one SAR
+    #: window, or a flood map (permanent, newly flooded, receded) for two.
+    include_flood_mapping: bool = False
     #: Additional spectral indices to compute over the same optical window,
     #: by key ("ndvi", "ndwi", "ndbi").
     #:
@@ -667,6 +703,10 @@ class AnalysisResult(BaseModel):
     #: SAR window with a selected scene was available. ``None`` otherwise - the
     #: reason is then on :attr:`warnings`.
     sar_backscatter: SarBackscatterResult | None = None
+    #: Radar water extent or flood map, when requested and a SAR window with a
+    #: selected scene was available. ``None`` otherwise, with the reason on
+    #: :attr:`warnings`.
+    flood: FloodMapResult | None = None
     #: Pixel quality for each single-scene optical index grid that was
     #: assessed, in the order computed. Temporal observations carry their own on
     #: :attr:`TemporalIndexComparison.first` / ``second``.

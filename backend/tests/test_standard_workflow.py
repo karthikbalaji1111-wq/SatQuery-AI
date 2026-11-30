@@ -316,6 +316,7 @@ def test_the_analysis_question_offers_only_supported_analyses() -> None:
         "water (NDWI)",
         "built-up area (NDBI)",
         "SAR backscatter (Sentinel-1 VV/VH)",
+        "flood and water mapping (Sentinel-1 radar)",
         "water change between two periods (NDWI)",
     ]
 
@@ -336,7 +337,6 @@ def test_a_deictic_place_is_named_back_to_the_user() -> None:
 @pytest.mark.parametrize(
     "question",
     [
-        "Show flooding in Chennai in December 2023",
         "Detect ships near Chennai port in January 2025",
         "Count the buildings in Anna Nagar in January 2025",
         "Classify land cover around Chennai in January 2025",

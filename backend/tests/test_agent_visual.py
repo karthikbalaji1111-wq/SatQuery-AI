@@ -240,6 +240,8 @@ def test_the_registry_is_still_exactly_the_approved_tools() -> None:
         # Quantitative Sentinel-1 backscatter. Added deliberately; the list
         # stays exhaustive so an unreviewed tool still fails this test.
         "sar_backscatter_statistics",
+        # Radar water and flood mapping. Added deliberately.
+        "flood_mapping",
     }
 
 

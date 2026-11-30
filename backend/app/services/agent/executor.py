@@ -98,6 +98,7 @@ class PrechecksPlan(Protocol):
         include_ndwi: bool = False,
         include_temporal_ndwi: bool = False,
         include_sar_backscatter: bool = False,
+        include_flood_mapping: bool = False,
     ) -> None: ...
 
 logger = get_logger("agent.executor")
@@ -112,6 +113,7 @@ _TEMPORAL_PRODUCER = "analysis.engines.compare_ndwi_observations"
 _COMPATIBILITY_PRODUCER = "query.compatibility.compute_compatibility"
 _EXECUTION_PRODUCER = "query.execution.QueryExecutionService"
 _ANALYSIS_PRODUCER = "analysis.service.AnalysisService"
+_FLOOD_PRODUCER = "analysis.flood.WaterAccumulator"
 
 
 @dataclass(frozen=True)
@@ -256,7 +258,20 @@ def _analysis_items(analysis: AnalysisResult) -> list[EvidenceItem]:
                 id=f"sar_backscatter.warning.{index}", source="sar_backscatter",
                 text=warning, produced_by="analysis.sar.compute_sar_backscatter",
             ))
+    flood = analysis.flood
+    if flood is not None:
+        items.extend(_measurement_items(
+            flood.measurements, prefix="flood", source="flood",
+            produced_by=_FLOOD_PRODUCER,
+        ))
+        for index, warning in enumerate(flood.warnings):
+            items.append(EvidenceItem(
+                id=f"flood.warning.{index}", source="flood",
+                text=warning, produced_by=_FLOOD_PRODUCER,
+            ))
     sar_names = {m.name for m in sar.measurements} if sar is not None else set()
+    if flood is not None:
+        sar_names |= {m.name for m in flood.measurements}
     # Anything that named no index still reports, under the analysis source it
     # already had, rather than being dropped.
     unclaimed = [
@@ -656,6 +671,7 @@ class AgentExecutor:
                 include_ndwi="include_ndwi" in flags,
                 include_temporal_ndwi="include_temporal_ndwi" in flags,
                 include_sar_backscatter="include_sar_backscatter" in flags,
+                include_flood_mapping="include_flood_mapping" in flags,
             )
 
         return await self._query.execute(request, before_discovery=precheck)
@@ -733,6 +749,7 @@ class AgentExecutor:
             include_ndwi="include_ndwi" in flags,
             include_temporal_ndwi="include_temporal_ndwi" in flags,
             include_sar_backscatter="include_sar_backscatter" in flags,
+            include_flood_mapping="include_flood_mapping" in flags,
             indices=indices,
             temporal_index=temporal_index,  # type: ignore[arg-type]
         )

@@ -48,6 +48,7 @@ from app.services.analysis.engines import (
     coregister_to_finer_grid,
     render_ndwi_overlay,
 )
+from app.services.analysis.flood import HALO, WaterAccumulator, filtered_db, halo_read
 from app.services.analysis.indices import NDWI, SpectralIndex, bands_for, resolve_index
 from app.services.analysis.pixel_quality import (
     align_scl_to_grid,
@@ -68,6 +69,7 @@ from app.services.analysis.schemas import (
     AnalysisRequest,
     AnalysisResult,
     AnalysisWindowRef,
+    FloodMapResult,
     GridInput,
     GridState,
     Measurement,
@@ -137,6 +139,9 @@ _IMPLEMENTED_TASK: QueryTask = "visualize"
 
 _OPTICAL_MODALITY: Modality = "sentinel-2-optical"
 _SAR_MODALITY: Modality = "sentinel-1-sar"
+#: Radar water mapping reads the VV polarization only: open water contrasts
+#: most strongly with land in VV.
+_FLOOD_ASSETS: tuple[str, ...] = ("vv",)
 #: Earth Search STAC asset keys (common names) for the two 10 m bands NDWI
 #: needs: "green" is band B03, "nir" is band B08. Both come from the SAME scene,
 #: so they share one grid and need no resampling or co-registration.
@@ -465,6 +470,7 @@ class AnalysisService(DomainService):
         include_ndwi: bool = False,
         include_temporal_ndwi: bool = False,
         include_sar_backscatter: bool = False,
+        include_flood_mapping: bool = False,
     ) -> None:
         """The request-stage area rule, applied before discovery.
 
@@ -479,6 +485,7 @@ class AnalysisService(DomainService):
             include_ndwi=include_ndwi,
             include_temporal_ndwi=include_temporal_ndwi,
             include_sar_backscatter=include_sar_backscatter,
+            include_flood_mapping=include_flood_mapping,
         )
         if operations:
             check_operations_area(
@@ -537,13 +544,23 @@ class AnalysisService(DomainService):
         return limits.max_dimension
 
     def _tile_plan(
-        self, scene: ValidatedScene | None, assets: tuple[str, ...], bbox: BoundingBox
+        self,
+        scene: ValidatedScene | None,
+        assets: tuple[str, ...],
+        bbox: BoundingBox,
+        *,
+        margin: int = 0,
     ) -> TilePlan | None:
-        """The area's tiles on the finest of ``assets``' grids, or ``None``."""
+        """The area's tiles on the finest of ``assets``' grids, or ``None``.
+
+        ``margin`` shrinks each tile by that many pixels, so a tile read with
+        a halo of ``margin / 2`` on each side still fits the reader's limit.
+        """
 
         size = self._tile_size()
         if scene is None or size is None:
             return None
+        size -= margin
         published = [
             asset
             for key in assets
@@ -2041,6 +2058,267 @@ class AnalysisService(DomainService):
             warnings,
         )
 
+    # -- radar water and flood mapping --------------------------------------- #
+
+    async def _flood_scene(
+        self,
+        window: ExecutedWindow,
+        bbox: BoundingBox,
+        radiometry: list[RadiometricState],
+        grids: list[GridState],
+        warnings: list[str],
+    ) -> tuple[ValidatedScene | None, str | None] | None:
+        """Stages 2, 4 and 5 for one date's VV, before any pixel is read.
+
+        ``None`` when the date cannot be used; the reason is on ``warnings``.
+        """
+
+        collection = _scene_collection(window)
+        what = f"Radar water mapping was not done for the window {window.label!r}"
+        try:
+            scene = await self._validated_scene(
+                scene_id=window.selected_scene_id,
+                collection=collection,
+                modality=_SAR_MODALITY,
+                assets=_FLOOD_ASSETS,
+                bbox=bbox,
+            )
+        except AppError as exc:
+            warnings.append(f"{what}: {exc.message}")
+            return None
+        warnings.extend(_coverage_warnings(scene, window.label))
+        if scene is not None:
+            state = assess_radiometry(scene, _FLOOD_ASSETS)
+            radiometry.append(state)
+            try:
+                require_usable(state)
+            except AppError as exc:
+                warnings.append(f"{what}: {exc.message}")
+                return None
+            problem, _ = _source_geometry(scene, _FLOOD_ASSETS, ())
+            if problem is not None:
+                refused, text = _geometry_refusal(
+                    "flood_mapping", window.selected_scene_id, problem, "pre_read"
+                )
+                grids.append(refused)
+                warnings.append(f"{what}: {text}")
+                return None
+        return scene, collection
+
+    async def _read_vv(
+        self,
+        window: ExecutedWindow,
+        collection: str | None,
+        bbox: BoundingBox,
+        native: tuple[tuple[float, float, float, float], str] | None = None,
+    ) -> BandWindow:
+        return await run_in_threadpool(
+            self._imagery.read_band,
+            scene_id=window.selected_scene_id,
+            bbox=bbox,
+            asset="vv",
+            collection=collection,
+            **(
+                {"native_bounds": native[0], "native_crs": native[1]}
+                if native is not None
+                else {}
+            ),
+        )
+
+    async def _flood_mapping(
+        self,
+        execution: QueryExecutionResult,
+        radiometry: list[RadiometricState],
+        grids: list[GridState],
+    ) -> tuple[FloodMapResult | None, list[str]]:
+        """Radar water extent for one SAR date, or a flood map for two.
+
+        Orchestration only: choose the dates, run the same scene, radiometric
+        and grid checks as every other radar analysis, read VV (in tiles with a
+        halo for a large area) and hand the values to the pure engine in
+        ``flood.py``, which owns every threshold and every count.
+        """
+
+        candidates = _sar_candidates(execution)
+        if not candidates:
+            return None, [
+                "Radar water mapping was requested but no Sentinel-1 window with "
+                "a selected scene was available; nothing was measured."
+            ]
+
+        def when(window: ExecutedWindow) -> tuple[bool, float, str]:
+            acquired = _selected_acquisition(execution, window)
+            return (acquired is None, acquired.timestamp() if acquired else 0.0, window.label)
+
+        ordered = sorted(candidates, key=when)
+        warnings: list[str] = []
+        dates = ordered[:2]
+        if len(dates) == 2 and dates[0].selected_scene_id == dates[1].selected_scene_id:
+            warnings.append(
+                "Both periods selected the same radar scene, so only its water "
+                "extent was measured; a flood map needs two different dates."
+            )
+            dates = dates[1:]
+        if len(ordered) > 2:
+            warnings.append(
+                f"{len(ordered) - 2} further radar date(s) were not used: a flood "
+                "map compares two dates."
+            )
+        paired = len(dates) == 2
+
+        bbox = execution.plan.bbox
+        prepared: list[tuple[ValidatedScene | None, str | None]] = []
+        for window in dates:
+            checked = await self._flood_scene(window, bbox, radiometry, grids, warnings)
+            if checked is None:
+                return None, warnings
+            prepared.append(checked)
+
+        plans = [
+            self._tile_plan(scene, _FLOOD_ASSETS, bbox, margin=2 * HALO)
+            for scene, _ in prepared
+        ]
+        if (
+            paired
+            and plans[0] is not None
+            and plans[1] is not None
+            and not same_area_grid(plans[0], plans[1])
+        ):
+            warnings.append(
+                "No flood map was made: the two dates are not on the same "
+                "pixel grid (for example, different map projections), and a "
+                "pixel-by-pixel comparison would need resampling, which "
+                "SatQuery does not do."
+            )
+            return None, warnings
+        plan = plans[0] if all(p is not None for p in plans) else None
+
+        try:
+            if plan is not None:
+                accumulator = WaterAccumulator(
+                    crs=plan.crs,
+                    transform=plan.transform,
+                    width=plan.width,
+                    height=plan.height,
+                    paired=paired,
+                )
+                t = plan.transform
+                for tile in plan.tiles:
+                    read = halo_read(
+                        row_off=tile.row_off,
+                        col_off=tile.col_off,
+                        height=tile.height,
+                        width=tile.width,
+                        area_height=plan.height,
+                        area_width=plan.width,
+                    )
+                    left = t.c + read.col_off * t.a
+                    top = t.f + read.row_off * t.e
+                    bounds = (left, top + read.height * t.e, left + read.width * t.a, top)
+                    bands = await asyncio.gather(
+                        *(
+                            self._read_vv(window, collection, bbox, (bounds, plan.crs))
+                            for window, (_, collection) in zip(dates, prepared, strict=True)
+                        )
+                    )
+                    for band in bands:
+                        if band.values.shape != (read.height, read.width):
+                            warnings.append(
+                                "No radar water map was made: a tile read returned "
+                                f"{band.values.shape[1]} x {band.values.shape[0]} px "
+                                f"instead of the planned {read.width} x {read.height}."
+                            )
+                            return None, warnings
+                    if paired:
+                        problem = geometry.same_grid_problem(
+                            geometry.Grid.of(bands[0]), geometry.Grid.of(bands[1])
+                        )
+                        if problem is not None:
+                            warnings.append(
+                                "No flood map was made: the two dates were read "
+                                f"on different grids ({problem[0]}: {problem[1]})."
+                            )
+                            return None, warnings
+                    filtered = [filtered_db(band)[read.crop] for band in bands]
+                    accumulator.add(
+                        first=filtered[0] if paired else None,
+                        second=filtered[-1],
+                        row_off=tile.row_off,
+                        col_off=tile.col_off,
+                    )
+                if plan.tiled:
+                    accumulator.notes.append(self._tiling_note(plan))
+                area_grid = plan.grid
+            else:
+                bands = await asyncio.gather(
+                    *(
+                        self._read_vv(window, collection, bbox)
+                        for window, (_, collection) in zip(dates, prepared, strict=True)
+                    )
+                )
+                if paired:
+                    problem = geometry.same_grid_problem(
+                        geometry.Grid.of(bands[0]), geometry.Grid.of(bands[1])
+                    )
+                    if problem is not None:
+                        warnings.append(
+                            "No flood map was made: the two dates were read on "
+                            f"different grids ({problem[0]}: {problem[1]})."
+                        )
+                        return None, warnings
+                base = bands[-1]
+                if base.crs is None:
+                    warnings.append(
+                        "No radar water map was made: the image has no map "
+                        "projection, so its pixels have no known area."
+                    )
+                    return None, warnings
+                accumulator = WaterAccumulator(
+                    crs=base.crs,
+                    transform=base.transform,
+                    width=base.width,
+                    height=base.height,
+                    paired=paired,
+                )
+                filtered = [filtered_db(band) for band in bands]
+                accumulator.add(
+                    first=filtered[0] if paired else None, second=filtered[-1]
+                )
+                area_grid = geometry.Grid.of(base)
+        except AppError as exc:
+            warnings.append(
+                "No radar water map was made: the radar image could not be read "
+                f"({exc.message})."
+            )
+            return None, warnings
+
+        later = dates[-1]
+        earlier = dates[0] if paired else None
+        result, why = accumulator.result(
+            second_scene_id=later.selected_scene_id,
+            second_acquired_at=_selected_acquisition(execution, later),
+            window_label=later.label,
+            first_scene_id=earlier.selected_scene_id if earlier else None,
+            first_acquired_at=(
+                _selected_acquisition(execution, earlier) if earlier else None
+            ),
+        )
+        if result is None:
+            return None, warnings + why
+        grids.append(
+            geometry.grid_state(
+                analysis="flood_mapping",
+                scene_id=later.selected_scene_id,
+                grid=area_grid,
+                notes=(
+                    ["Both dates are the same pixels on one grid; nothing was resampled."]
+                    if paired
+                    else []
+                ),
+            )
+        )
+        return result, warnings
+
     async def analyze(self, request: AnalysisRequest) -> AnalysisResult:
         """Interpret ``request.execution``; the task comes from its intent."""
 
@@ -2186,6 +2464,30 @@ class AnalysisService(DomainService):
                         "so no backscatter statistics in decibels were computed."
                     )
 
+        flood: FloodMapResult | None = None
+        if request.include_flood_mapping:
+            flood, flood_warnings = await self._flood_mapping(
+                execution, radiometry, grids
+            )
+            warnings.extend(flood_warnings)
+            outcomes.append(
+                _outcome(
+                    "flood_mapping",
+                    produced=flood is not None,
+                    reason=(flood_warnings[-1] if flood is None and flood_warnings else None),
+                )
+            )
+            if flood is not None:
+                existing = {m.name for m in measurements}
+                measurements.extend(
+                    m for m in flood.measurements if m.name not in existing
+                )
+                answer = (
+                    f"{answer} A radar flood map was made from two Sentinel-1 dates."
+                    if flood.mode == "pair"
+                    else f"{answer} Radar water extent was measured on one Sentinel-1 date."
+                )
+
         temporal_comparison: TemporalIndexComparison | None = None
         if request.include_temporal_ndwi:
             temporal_index = resolve_index(request.temporal_index)
@@ -2242,4 +2544,5 @@ class AnalysisService(DomainService):
             radiometry=radiometry,
             grids=grids,
             sar_backscatter=sar_backscatter,
+            flood=flood,
         )

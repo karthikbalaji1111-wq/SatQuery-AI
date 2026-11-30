@@ -463,6 +463,7 @@ def test_analyze_endpoint_returns_the_expected_contract() -> None:
     body = response.json()
     assert set(body) == {
         "status",
+        "flood",
         "task",
         "answer",
         "windows_considered",

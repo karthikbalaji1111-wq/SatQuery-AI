@@ -44,7 +44,9 @@ ToolOperation = Literal["discovery", "analysis", "visual"]
 
 #: The ``AnalysisRequest`` flag an analysis tool maps to. Declared here so the
 #: executor reads the mapping rather than hardcoding a second copy of it.
-AnalysisFlag = Literal["include_ndwi", "include_temporal_ndwi", "include_sar_backscatter"]
+AnalysisFlag = Literal[
+    "include_ndwi", "include_temporal_ndwi", "include_sar_backscatter", "include_flood_mapping"
+]
 
 
 @dataclass(frozen=True)
@@ -119,6 +121,18 @@ _SPECS: tuple[ToolSpec, ...] = (
             "each observation indexed independently and reported with its "
             "compatibility report. No pixels are compared and nothing is "
             "co-registered."
+        ),
+    ),
+    ToolSpec(
+        name="flood_mapping",
+        operation="analysis",
+        analysis_flag="include_flood_mapping",
+        description=(
+            "Radar water mapping from Sentinel-1 RTC VV backscatter: water extent "
+            "in km2 for one date, or a flood map for two dates (permanent water, "
+            "newly flooded and receded area in km2). Speckle-filtered, with an "
+            "automatic water threshold. A radar water-extent estimate, not a "
+            "validated flood map."
         ),
     ),
     ToolSpec(

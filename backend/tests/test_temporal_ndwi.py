@@ -948,6 +948,7 @@ def test_flag_off_keeps_every_existing_field_and_adds_a_null_comparison() -> Non
         # Sentinel-1 quantitative backscatter, additive on the same principle:
         # always serialized, null unless SAR statistics were requested.
         "sar_backscatter",
+        "flood",
         # Completeness, additive: what was ASKED FOR and what came of it.
         # `status` answers a different question and is unchanged.
         "analysis_outcomes",

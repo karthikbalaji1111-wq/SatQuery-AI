@@ -146,6 +146,7 @@ def test_analyze_a_place_asks_what_to_analyse_there() -> None:
         "water (NDWI)",
         "built-up area (NDBI)",
         "SAR backscatter (Sentinel-1 VV/VH)",
+        "flood and water mapping (Sentinel-1 radar)",
         "water change between two periods (NDWI)",
     ]
     assert clarification.option_questions == [
@@ -153,6 +154,7 @@ def test_analyze_a_place_asks_what_to_analyse_there() -> None:
         "Show water (NDWI) around Chennai",
         "Show built-up area (NDBI) around Chennai",
         "Analyze SAR backscatter around Chennai",
+        "Map flooding around Chennai",
         "Compare water (NDWI) around Chennai",
     ]
 
@@ -167,7 +169,10 @@ def test_a_suggested_question_carries_only_what_the_user_said() -> None:
 @pytest.mark.parametrize(
     ("question", "expected"),
     [
-        ("Analyze Chennai in January 2025", ["ndvi", "ndwi", "ndbi", "sar_backscatter"]),
+        (
+            "Analyze Chennai in January 2025",
+            ["ndvi", "ndwi", "ndbi", "sar_backscatter", "flood"],
+        ),
     ],
 )
 def test_every_suggested_question_reads_back_as_its_option(
