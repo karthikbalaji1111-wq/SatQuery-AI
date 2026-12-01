@@ -58,6 +58,7 @@ ToolName = Literal[
     "ndwi_statistics",
     "temporal_ndwi_statistics",
     "rs_model_analysis",
+    "flood_mapping",
 ]
 
 #: Outcome of one planned step, as observed by the executor. ``rejected`` is a
@@ -119,6 +120,7 @@ EvidenceSource = Literal[
     "ndbi",
     "temporal_ndwi",
     "sar_backscatter",
+    "flood",
     "compatibility",
     "model",
 ]
@@ -235,6 +237,16 @@ class TemporalNdwiParams(_StrictModel):
     index: Literal["ndwi", "ndvi", "ndbi"] = "ndwi"
 
 
+class FloodMappingParams(_StrictModel):
+    """Radar water extent (one date) or flood map (two dates) from Sentinel-1 VV.
+
+    No parameters: the threshold, the speckle filter and the pairing are the
+    engine's, never the planner's.
+    """
+
+    tool: Literal["flood_mapping"] = "flood_mapping"
+
+
 class RsModelParams(_StrictModel):
     """A visual question about the image the server already retrieved.
 
@@ -261,6 +273,7 @@ ToolCall = Annotated[
     | NdwiParams
     | TemporalNdwiParams
     | SarBackscatterParams
+    | FloodMappingParams
     | RsModelParams,
     Field(discriminator="tool"),
 ]

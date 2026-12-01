@@ -373,14 +373,16 @@ describe("M6 query flow", () => {
     await waitFor(() => expect(fetchMock.fn).toHaveBeenCalledTimes(1));
   });
 
-  it("states that the run is in flight - no stage is claimed until it returns", async () => {
+  it("states that the run is in flight - no stage is claimed until the server reports it", async () => {
     const fetchMock = controlledFetch();
     render(<AgentPanel />);
     typeAndRun("Show vegetation around Cubbon Park, Bengaluru in December 2024");
 
     await waitFor(() => expect(within(pipeline()).getByRole("status")).toHaveTextContent(
-      /Understanding the question, resolving the location, finding satellite scenes and measuring/,
+      "Sending the question",
     ));
+    expect(pipeline().querySelector('.live-stages [data-state="now"]')).toBeNull();
+    expect(pipeline().querySelector('.live-stages [data-state="done"]')).toBeNull();
     expect(within(pipeline()).getByText(/^\d+ s$/)).toBeInTheDocument();
     expect(pipeline().querySelector(".run-stages")).toBeNull();
 

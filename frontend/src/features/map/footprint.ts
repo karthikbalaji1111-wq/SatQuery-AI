@@ -105,6 +105,8 @@ export interface MapNdwi {
   media_type: string;
   image_base64: string;
   corners_wgs84: number[][] | null;
+  /** "flood" when the change layer is a radar flood map. */
+  kind?: "flood";
 }
 
 /** The requested area of interest, as the backend resolved it. */

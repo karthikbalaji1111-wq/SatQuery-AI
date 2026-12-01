@@ -53,6 +53,7 @@ from app.services.agent.schemas import (
     AgentPlan,
     ClarificationReason,
     ExecuteQueryParams,
+    FloodMappingParams,
     RsModelParams,
     SarBackscatterParams,
     SpectralIndicesParams,
@@ -70,7 +71,7 @@ from app.services.query.schemas import (
 #: capability of the backend. Nothing is listed that the engines cannot do.
 AnalysisKey = Literal[
     "ndvi", "ndwi", "ndbi", "sar_backscatter",
-    "temporal_ndwi", "temporal_ndvi", "temporal_ndbi", "imagery",
+    "temporal_ndwi", "temporal_ndvi", "temporal_ndbi", "imagery", "flood",
 ]
 
 #: How each analysis is named to a reader, in clarifications and options.
@@ -83,6 +84,7 @@ ANALYSIS_LABELS: dict[str, str] = {
     "temporal_ndvi": "vegetation change between two periods (NDVI)",
     "temporal_ndbi": "built-up change between two periods (NDBI)",
     "imagery": "true-colour imagery (Sentinel-2)",
+    "flood": "flood and water mapping (Sentinel-1 radar)",
 }
 
 #: What a reader may ask for when their question named no analysis. Listed in
@@ -92,6 +94,7 @@ SUPPORTED_OPTIONS: tuple[str, ...] = (
     ANALYSIS_LABELS["ndwi"],
     ANALYSIS_LABELS["ndbi"],
     ANALYSIS_LABELS["sar_backscatter"],
+    ANALYSIS_LABELS["flood"],
     ANALYSIS_LABELS["temporal_ndwi"],
 )
 
@@ -156,6 +159,9 @@ _ANALYSIS_TERMS: dict[str, re.Pattern[str]] = {
     "imagery": _terms(
         r"imagery|images?|pictures?|photos?|true[-\s]colou?r|rgb|satellite\s+view"
     ),
+    "flood": _terms(
+        r"floods?|flooded|flooding|floodwaters?|inundat\w*|waterlogg\w*|submerg\w*"
+    ),
 }
 
 #: A request to compare two periods. "Change" alone is enough: a question about
@@ -174,12 +180,6 @@ _COMPARISON = _terms(
 #: supported one: running the supported half would present a partial answer to
 #: a question about something SatQuery cannot measure.
 _UNSUPPORTED: tuple[tuple[re.Pattern[str], str], ...] = (
-    (
-        _terms(r"flood(?:s|ed|ing)?|inundat\w*"),
-        "SatQuery does not map or classify floods. It can measure the "
-        "water-like response as NDWI index statistics - ask about 'water' or "
-        "'NDWI' for a place and a period.",
-    ),
     (
         _terms(
             r"count(?:s|ing)?|how\s+many|classif\w*|segment\w*|ships?|vessels?|"
@@ -850,9 +850,9 @@ class QueryInterpretation:
     @property
     def modalities(self) -> list[Literal["sentinel-2-optical", "sentinel-1-sar"]]:
         modalities: list[Literal["sentinel-2-optical", "sentinel-1-sar"]] = []
-        if any(key != "sar_backscatter" for key in self.analyses):
+        if any(key not in {"sar_backscatter", "flood"} for key in self.analyses):
             modalities.append("sentinel-2-optical")
-        if "sar_backscatter" in self.analyses:
+        if "sar_backscatter" in self.analyses or "flood" in self.analyses:
             modalities.append("sentinel-1-sar")
         return modalities
 
@@ -885,7 +885,9 @@ class QueryInterpretation:
         steps: list[ToolCall] = [
             ExecuteQueryParams(
                 intent=self.intent(),
-                include_imagery=True,
+                # A flood map is its own picture; the plain radar image under
+                # it adds nothing and costs two more reads.
+                include_imagery="flood" not in self.analyses,
                 sar_polarization=self.sar_polarization,
             )
         ]
@@ -894,6 +896,8 @@ class QueryInterpretation:
             steps.append(SpectralIndicesParams(indices=indices))  # type: ignore[arg-type]
         if "sar_backscatter" in self.analyses:
             steps.append(SarBackscatterParams())
+        if "flood" in self.analyses:
+            steps.append(FloodMappingParams())
         for key, temporal in _COMPARABLE.items():
             if temporal in self.analyses:
                 steps.append(TemporalNdwiParams(index=key))  # type: ignore[arg-type]
@@ -913,6 +917,7 @@ _MEASURED: dict[str, str] = {
     "temporal_ndvi": "vegetation be compared",
     "temporal_ndbi": "built-up area be compared",
     "imagery": "the image be shown",
+    "flood": "flooding be mapped",
 }
 
 #: A complete question for each analysis, the way the interpreter reads it.
@@ -925,6 +930,7 @@ _QUESTION_FOR: dict[str, str] = {
     "temporal_ndvi": "Compare vegetation (NDVI)",
     "temporal_ndbi": "Compare built-up area (NDBI)",
     "imagery": "Show the satellite image",
+    "flood": "Map flooding",
 }
 _LABEL_KEY = {label: key for key, label in ANALYSIS_LABELS.items()}
 
@@ -1263,6 +1269,36 @@ def resolve_operation(
             ]),
             location=place.text,
         )
+
+    # -- flood and water mapping, from radar --------------------------------------
+    if "flood" in measured:
+        # "Flood water" and "radar" are part of a flood question, not separate
+        # requests; anything else is a second analysis and is asked about.
+        others = [k for k in measured if k not in {"flood", "ndwi", "sar_backscatter"}]
+        if others:
+            raise _clarify(
+                "analysis_ambiguous",
+                "Flood mapping is done on its own. Which should be done"
+                + (f" at {place.text}" if place.text else "")
+                + "?",
+                options=(ANALYSIS_LABELS["flood"], *[ANALYSIS_LABELS[k] for k in others]),
+                analyses=measured,
+                location=place.text,
+                periods=_stated_periods(reading),
+            )
+        if _OPTICAL_SOURCE.search(reading.original):
+            raise _clarify(
+                "conflicting_request",
+                "Flood mapping uses Sentinel-1 radar, which sees through cloud; "
+                "it is not done from Sentinel-2 optical imagery. Map the flooding "
+                "from radar, or measure water (NDWI) from optical imagery?",
+                options=(ANALYSIS_LABELS["flood"], ANALYSIS_LABELS["ndwi"]),
+                analyses=measured,
+                location=place.text,
+            )
+        # Two dates are before and after the flood; one date is the water
+        # extent on that date.
+        return ["flood"], len(reading.exprs) >= 2
 
     # -- the analysis, resolved against the comparison request ------------------
     if comparison:

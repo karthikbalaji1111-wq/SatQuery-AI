@@ -511,6 +511,7 @@ export interface AnalysisRequest {
    * behaviour; the backend defaults it to `false`.
    */
   include_sar_backscatter?: boolean;
+  include_flood_mapping?: boolean;
 }
 
 /**
@@ -538,6 +539,37 @@ export interface NdwiOverlay {
   value_min: number;
   value_max: number;
   valid_pixel_count: number;
+  /**
+   * Client-side only: what the picture shows when it is drawn as the change
+   * layer. "flood" for a radar flood map; absent for an index change.
+   */
+  kind?: "flood";
+}
+
+/** Radar water extent (one date) or flood map (two dates), from Sentinel-1 VV. */
+export interface FloodMapResult {
+  mode: "single" | "pair";
+  first_scene_id: string | null;
+  first_acquired_at: string | null;
+  second_scene_id: string;
+  second_acquired_at: string | null;
+  threshold_db: number;
+  threshold_method: "automatic" | "standard";
+  pixel_area_m2: number;
+  analysed_pixel_count: number;
+  analysed_area_km2: number;
+  water_area_km2: number;
+  water_percent: number;
+  permanent_water_km2: number | null;
+  flooded_area_km2: number | null;
+  receded_area_km2: number | null;
+  flooded_percent: number | null;
+  crs: string;
+  transform: number[];
+  corners_wgs84: number[][];
+  overlay: NdwiOverlay | null;
+  measurements: Measurement[];
+  warnings: string[];
 }
 
 /**
@@ -619,6 +651,8 @@ export type AnalysisCompleteness =
 
 export interface AnalysisResult {
   sar_backscatter?: SarBackscatterResult | null;
+  /** Radar water extent or flood map, when requested and produced. */
+  flood?: FloodMapResult | null;
   status: AnalysisStatus;
   task: QueryTask;
   answer: string;
@@ -728,7 +762,8 @@ export type AgentToolName =
   | "ndwi_statistics"
   | "sar_backscatter_statistics"
   | "temporal_ndwi_statistics"
-  | "rs_model_analysis";
+  | "rs_model_analysis"
+  | "flood_mapping";
 
 /** Parameters for the discovery tool. Note there is no server `limit` here. */
 export interface ExecuteQueryParams {
@@ -775,13 +810,19 @@ export interface RsModelParams {
   question: string;
 }
 
+/** Radar water and flood mapping; the engine owns every setting. */
+export interface FloodMappingParams {
+  tool: "flood_mapping";
+}
+
 export type AgentToolCall =
   | ExecuteQueryParams
   | SpectralIndicesParams
   | NdwiParams
   | SarBackscatterParams
   | TemporalNdwiParams
-  | RsModelParams;
+  | RsModelParams
+  | FloodMappingParams;
 
 /** The validated plan. 1-3 steps, `execute_query` first. */
 export interface AgentPlan {
@@ -912,6 +953,19 @@ export interface AgentClarification {
   understood_analyses: string[];
   understood_location: string | null;
   understood_periods: TimeRange[];
+}
+
+/**
+ * One step of a run in progress, from `POST /api/v1/query/agent/stream`.
+ * `done`/`total` count units of work (tiles read) when the step has them.
+ */
+export interface RunProgress {
+  stage: "question" | "location" | "scenes" | "measurement" | "answer";
+  message: string;
+  done: number | null;
+  total: number | null;
+  /** The area resolved, [west, south, east, north], on the step that resolved it. */
+  bbox: [number, number, number, number] | null;
 }
 
 export interface AgentQuestionRequest {

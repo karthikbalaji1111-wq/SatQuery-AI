@@ -190,6 +190,10 @@ class Settings(BaseSettings):
     #: connections. A remote read is latency-bound, so a tile's bands are read
     #: together: six halved a whole-city analysis (388 s -> 194 s, measured).
     max_concurrent_raster_reads: int = 6
+    #: Completed analysis results kept in memory for an identical request (the
+    #: same scenes, area and flags), so a repeated question is answered without
+    #: re-reading the archive. 0 turns it off. See ``analysis/cache.py``.
+    analysis_cache_entries: int = Field(default=16, ge=0, le=256)
     #: How long a request may wait for a slot before it is refused. Absorbs a
     #: passing burst without letting a queue grow without bound.
     admission_wait_seconds: float = 2.0

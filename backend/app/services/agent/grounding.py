@@ -180,6 +180,7 @@ _NUMERIC_AUTHORITIES: frozenset[str] = frozenset(
         "ndbi",
         "temporal_ndwi",
         "sar_backscatter",
+        "flood",
         "compatibility",
     }
 )
@@ -616,10 +617,80 @@ def _leading_unit(before: str) -> str | None:
     return _UNITS.get(match.group(1).lower())
 
 
+#: Radar water and flood measurements, identified by the phrase the clause
+#: uses and the unit it states - never by the value. The first phrase that
+#: appears in a clause decides, so "the newly flooded area was 8 percent of the
+#: area analysed" is the flooded share, not the analysed area.
+_FLOOD_IDENTITIES: tuple[tuple[re.Pattern[str], dict[str, tuple[str, ...]]], ...] = (
+    (
+        re.compile(r"\bnewly flooded area\b"),
+        {"km2": ("flood_flooded_area_km2",), "%": ("flood_flooded_percent",)},
+    ),
+    (re.compile(r"\bpermanent water\b"), {"km2": ("flood_permanent_water_km2",)}),
+    (re.compile(r"\breceded area\b"), {"km2": ("flood_receded_area_km2",)}),
+    (re.compile(r"\bwater threshold\b"), {"dB": ("flood_threshold_db", "water_threshold_db")}),
+    (re.compile(r"\bwater covered\b"), {"km2": ("water_area_km2",), "%": ("water_percent",)}),
+    (
+        re.compile(r"\barea analysed\b"),
+        {"km2": ("flood_analysed_area_km2", "water_analysed_area_km2")},
+    ),
+)
+
+#: Words a flood clause may use besides the measurement words.
+_FLOOD_WORDS = frozenset(
+    ["newly", "flooded", "area", "permanent", "water", "receded", "threshold",
+     "covered", "km2", "km²", "km"]
+)
+
+
+def _flood_identity(
+    clause: str, literal: str, evidence: AgentEvidence
+) -> list[EvidenceItem] | None:
+    """The one flood measurement a clause states, or ``None`` if it states none."""
+
+    text = _words(clause)
+    names = None
+    for pattern, by_unit in _FLOOD_IDENTITIES:
+        if pattern.search(text):
+            names = by_unit
+            break
+    if names is None:
+        return None
+    _, numeric_text = _numeric_text(clause, evidence)
+    if len(list(_NUMBER.finditer(numeric_text))) != 1:
+        return []
+    remainder = _NUMBER.sub(" ", numeric_text)
+    if set(_words(remainder).split()) - _MEASUREMENT_WORDS - _FLOOD_WORDS:
+        return []
+    after = clause.split(literal, 1)[1] if literal in clause else ""
+    suffix = re.match(r"\s*(%|[A-Za-z]+[²2]?)", after)
+    unit = _UNITS.get(suffix.group(1).lower()) if suffix else None
+    if unit is None or unit not in names:
+        return []
+    wanted = set(names[unit])
+    matches = [
+        item
+        for item in evidence.items
+        if item.source == "flood"
+        and item.measurement is not None
+        and item.measurement.name in wanted
+        and item.measurement.unit == unit
+        and item.id == f"flood.{item.measurement.name}"
+    ]
+    if len(matches) != 1:
+        return []
+    item = matches[0]
+    assert item.measurement is not None
+    return [item] if _is_grounded(literal, [item.measurement.value]) else []
+
+
 def _supporting_measurements(
     clause: str, sentence: str, literal: str, evidence: AgentEvidence
 ) -> list[EvidenceItem]:
     """Match identity BEFORE value. Ambiguous implicit identities fail closed."""
+    flood = _flood_identity(clause, literal, evidence)
+    if flood is not None:
+        return flood
     metrics = {m.group().lower() for m in _METRIC.finditer(clause)}
     if not metrics:
         metrics = {m.group().lower() for m in _METRIC.finditer(sentence)}

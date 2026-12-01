@@ -31,12 +31,13 @@
  */
 
 import type { AgentResult } from "../../api/types";
-import { decibels, pixelCount, signedIndex } from "./format";
+import { areaKm2, decibels, pixelCount, share, signedIndex } from "./format";
 import {
   outcomeOf,
   resultContext,
   resultSummary,
   validationRecords,
+  type FloodReading,
   type IndexReading,
   type Observation,
   type PeriodReading,
@@ -283,6 +284,71 @@ function interpretSar(
 }
 
 // --------------------------------------------------------------------------- //
+// Radar flood map and water extent
+// --------------------------------------------------------------------------- //
+
+const FLOOD_CAVEAT =
+  "This is a radar estimate of open water, not a confirmed flood map, and it does not say what caused the water. Calm water, wet sand and radar shadow behind hills can look alike, and water under trees or between buildings can be missed.";
+
+function floodHow(reading: FloodReading): string {
+  const threshold =
+    reading.threshold === null
+      ? "the darkness level that separates water from land"
+      : reading.thresholdMethod === "standard"
+        ? `the standard darkness level for water (${decibels(reading.threshold)}), because this area's own images did not show a clear dividing line`
+        : `the darkness level that separates water from land in this area (${decibels(reading.threshold)}, set automatically)`;
+  return [
+    "Radar works through cloud and at night, which matters during floods.",
+    "Calm water reflects the radar signal away from the satellite, so it looks dark; land sends more of it back.",
+    `We smoothed the grainy radar image, used ${threshold}, and counted the water pixels${reading.mode === "pair" ? " on each date" : ""}.`,
+    "Each pixel is 10 m × 10 m.",
+  ].join(" ");
+}
+
+function interpretFlood(reading: FloodReading, context: ResultContext): Interpretation {
+  const place = context.location ?? "the selected area";
+  if (reading.mode === "single") {
+    const day = formatDay(reading.after.acquired) ?? reading.after.period ?? "the date of the image";
+    return {
+      headline:
+        reading.water === null
+          ? "The radar image was measured for open water."
+          : `The radar image shows about ${areaKm2(reading.water)} of open water.`,
+      explanation:
+        reading.water !== null && reading.share !== null
+          ? `In the radar image of ${place} taken on ${day}, ${areaKm2(reading.water)} was open water: ${share(reading.share)} of the area analysed.`
+          : `The radar image of ${place} taken on ${day} was measured for open water.`,
+      caveat: FLOOD_CAVEAT,
+      howWeKnow: floodHow(reading),
+    };
+  }
+  const before = formatDay(reading.before.acquired) ?? reading.before.period ?? "the first date";
+  const after = formatDay(reading.after.acquired) ?? reading.after.period ?? "the second date";
+  const sentences: string[] = [];
+  if (reading.flooded !== null) {
+    sentences.push(
+      `Comparing radar images of ${place} taken on ${before} and ${after}, ${areaKm2(reading.flooded)} that was dry on the first date was under water on the second${reading.share !== null ? ` (${share(reading.share)} of the area analysed)` : ""}.`,
+    );
+  }
+  if (reading.permanent !== null) {
+    sentences.push(`${areaKm2(reading.permanent)} was water on both dates.`);
+  }
+  if (reading.receded !== null && reading.receded > 0) {
+    sentences.push(`${areaKm2(reading.receded)} that was water on the first date was dry on the second.`);
+  }
+  return {
+    change: reading.flooded === null ? undefined : `${areaKm2(reading.flooded)} newly flooded between ${before} and ${after}.`,
+    headline:
+      reading.flooded === null
+        ? "The two radar images were compared for open water."
+        : `About ${areaKm2(reading.flooded)} was newly under water on the second date.`,
+    explanation: sentences.join(" "),
+    caveat: FLOOD_CAVEAT,
+    howWeKnow: floodHow(reading),
+  };
+}
+
+// --------------------------------------------------------------------------- //
 // Two dates: what changed
 // --------------------------------------------------------------------------- //
 
@@ -400,6 +466,7 @@ export function interpretResult(result: AgentResult): Interpretation | null {
   // A described image is not a measurement; `describeObservation` words it.
   if (body.kind === "imagery" || body.kind === "none" || body.kind === "visual") return null;
   const context = resultContext(result);
+  if (body.kind === "flood") return interpretFlood(body.reading, context);
   const interpretation =
     body.kind === "index"
       ? interpretIndices(body.readings, body.scene, context)
@@ -564,6 +631,57 @@ function sarRows(reading: SarReading, scene: SceneRef | null): TechnicalRow[] {
   return [...rows, ...sceneRows(scene, "RTC")];
 }
 
+function floodRows(reading: FloodReading): TechnicalRow[] {
+  const rows: TechnicalRow[] = [
+    {
+      label: "Method",
+      value:
+        "Sentinel-1 RTC VV (provider terrain-corrected γ⁰). 5 × 5 boxcar speckle filter in linear power, then dB. Water below the threshold; Otsu's threshold when between −24 and −12 dB, otherwise the standard −18 dB",
+    },
+  ];
+  if (reading.threshold !== null) {
+    rows.push({
+      label: "Water threshold",
+      value: `${exact(decibels(reading.threshold), reading.threshold)} (${reading.thresholdMethod ?? "unknown"})`,
+    });
+  }
+  const scene = (label: string, side: FloodReading["before"]) => {
+    if (side.sceneId === null) return;
+    rows.push({
+      label,
+      value: [side.period, side.sceneId, side.acquired ? `acquired ${side.acquired}` : null]
+        .filter((part): part is string => Boolean(part))
+        .join(" · "),
+    });
+  };
+  if (reading.mode === "pair") {
+    scene("Before", reading.before);
+    scene("After", reading.after);
+    for (const [label, value] of [
+      ["Newly flooded", reading.flooded],
+      ["Water on both dates", reading.permanent],
+      ["Receded", reading.receded],
+    ] as const) {
+      if (value !== null) rows.push({ label, value: exact(areaKm2(value), value) });
+    }
+  } else {
+    scene("Image", reading.after);
+    if (reading.water !== null) {
+      rows.push({ label: "Open water", value: exact(areaKm2(reading.water), reading.water) });
+    }
+  }
+  if (reading.analysed !== null) {
+    rows.push({ label: "Area analysed", value: exact(areaKm2(reading.analysed), reading.analysed) });
+  }
+  if (reading.pixels !== null) {
+    rows.push({
+      label: reading.mode === "pair" ? "Pixels valid on both dates" : "Valid pixels",
+      value: `${pixelCount(reading.pixels)} (10 m × 10 m each)`,
+    });
+  }
+  return rows;
+}
+
 function temporalRows(reading: TemporalReading): TechnicalRow[] {
   const side = (period: PeriodReading): TechnicalRow => ({
     label: period.role === "Earlier" ? "Earlier observation" : "Later observation",
@@ -615,6 +733,8 @@ export function technicalDetails(result: AgentResult): TechnicalRow[] | null {
   if (outcome !== "success" && outcome !== "visual_unavailable") return null;
   const body = resultSummary(result);
   switch (body.kind) {
+    case "flood":
+      return [...floodRows(body.reading), ...checkRows(result)];
     case "index":
       return [...indexRows(body.readings, body.scene), ...checkRows(result)];
     case "sar":

@@ -1340,8 +1340,16 @@ button:disabled {
 
 .rail-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
+}
+
+.rail-error {
+  flex: 1 1 100%;
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--danger);
 }
 
 .rail-actions .btn-primary {
@@ -3226,6 +3234,59 @@ a:focus-visible {
   }
 }
 
+/* The run in flight: one line per stage, the server's own words beside it.
+   The strip stacks while it runs, so a long place name wraps inside the
+   sidebar instead of running out past its edge. */
+.pipeline-strip:has(.live-run) {
+  flex-direction: column;
+  align-items: stretch;
+  overflow-x: visible;
+}
+
+.pipeline-strip:has(.live-run) .stage-flow {
+  display: none;
+}
+
+.live-run {
+  min-width: 0;
+}
+
+.live-stages {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.live-stages li {
+  display: contents;
+}
+
+.live-stage-name {
+  color: var(--ink-3);
+}
+
+.live-stage-detail {
+  min-width: 0;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-stages li[data-state="done"] .live-stage-name,
+.live-stages li[data-state="done"] .live-stage-detail {
+  color: var(--ink);
+}
+
+.live-stages li[data-state="now"] .live-stage-name,
+.live-stages li[data-state="now"] .live-stage-detail {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 /* -- the result ----------------------------------------------------------- */
 
 .answer-head {
@@ -4745,4 +4806,10 @@ textarea {
 
 .index-ramp {
   background: linear-gradient(90deg, #e6e6e6, #000000);
+}
+
+/* Flood card: areas read in the same type as the rest of the answer. */
+.result-card[data-kind="flood"] .result-sar dd {
+  font-family: var(--font-body);
+  font-weight: 600;
 }

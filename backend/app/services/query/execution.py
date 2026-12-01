@@ -19,19 +19,23 @@ low-level transport/raster helpers - only the public service entry points.
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import date
 
 from fastapi.concurrency import run_in_threadpool
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
+from app.core.observability import report_progress
 from app.services.base import DomainService
+from app.services.geospatial.schemas import BoundingBox
 from app.services.query.schemas import (
     ExecutedWindow,
     Modality,
     QueryExecutionRequest,
     QueryExecutionResult,
     ResolvedQueryPlan,
+    TimeRange,
     expand_windows,
 )
 from app.services.query.service import QueryService
@@ -43,12 +47,26 @@ from app.services.satellite import (
     SceneSearchRequest,
 )
 from app.services.satellite.radiometry import offset_free_by_metadata
+from app.services.satellite.scene_validation import aoi_coverage_fraction
 from app.services.satellite.schemas import DEFAULT_IMAGERY_ASSET
 
 logger = get_logger("query.execution")
 
 _OPTICAL: Modality = "sentinel-2-optical"
 _SAR: Modality = "sentinel-1-sar"
+
+
+_SOURCE_NAME = {True: "Sentinel-2", False: "Sentinel-1 radar"}
+
+
+def _period(time_range: TimeRange) -> str:
+    """"1 Jan 2025 to 31 Jan 2025", or one date when the window is one day."""
+
+    def day(value: date) -> str:
+        return f"{value.day} {value:%b %Y}"
+
+    start, end = time_range.start_date, time_range.end_date
+    return day(start) if start == end else f"{day(start)} to {day(end)}"
 
 
 def _collection_for(modality: Modality, settings: Settings) -> str | None:
@@ -105,22 +123,33 @@ def _select_scene(scenes: list[Scene]) -> Scene | None:
     return min(scenes, key=sort_key)
 
 
-def _select_scene_sar(scenes: list[Scene]) -> Scene | None:
+def _select_scene_sar(scenes: list[Scene], aoi: BoundingBox | None = None) -> Scene | None:
     """Deterministically pick one Sentinel-1 (SAR) scene.
 
-    Ordering: ``datetime`` ascending, then ``id`` lexicographically ascending.
-    A ``None`` ``datetime`` sorts after any string. Cloud cover is not a SAR
-    concept and is never consulted; no polarization or orbit-direction
-    preference is applied. An empty list yields ``None`` and is not a failure.
+    Ordering: the share of the area the scene's footprint covers, largest
+    first (to the nearest 1%); then ``datetime`` ascending; then ``id``
+    lexicographically ascending. A scene whose footprint is unknown sorts after
+    every scene whose coverage is known, and a ``None`` ``datetime`` after any
+    string. Cloud cover is not a SAR concept and is never consulted.
+
+    Coverage comes first because a Sentinel-1 pass is cut into frames: the
+    earliest frame of a day can cover a small corner of the area while the next
+    frame of the same pass covers most of it. An empty list yields ``None``.
     """
 
     if not scenes:
         return None
 
-    def sort_key(scene: Scene) -> tuple[tuple[int, str], str]:
+    def sort_key(scene: Scene) -> tuple[tuple[int, float], tuple[int, str], str]:
+        share = (
+            aoi_coverage_fraction(scene.geometry, aoi)
+            if aoi is not None and scene.geometry
+            else None
+        )
+        coverage_key = (1, 0.0) if share is None else (0, -round(share, 2))
         moment = scene.datetime
         datetime_key = (1, "") if moment is None else (0, moment)
-        return (datetime_key, scene.id)
+        return (coverage_key, datetime_key, scene.id)
 
     return min(scenes, key=sort_key)
 
@@ -178,7 +207,14 @@ class QueryExecutionService(DomainService):
         """
 
         intent = request.intent
+        report_progress("location", f"Finding {intent.location_query}")
         plan = await self._query.build_plan(intent)
+        box = plan.bbox
+        report_progress(
+            "location",
+            f"Located {plan.matched_name or intent.location_query}",
+            bbox=(box.west, box.south, box.east, box.north),
+        )
         if before_discovery is not None:
             before_discovery(plan)
 
@@ -193,6 +229,10 @@ class QueryExecutionService(DomainService):
             select = _select_scene if is_optical else _select_scene_sar
 
             for label, time_range in _expand_windows(intent):
+                period = _period(time_range)
+                report_progress(
+                    "scenes", f"Searching {_SOURCE_NAME[is_optical]} scenes, {period}"
+                )
                 try:
                     search_response = await self._satellite.search(
                         SceneSearchRequest(
@@ -238,11 +278,22 @@ class QueryExecutionService(DomainService):
                 # field is deterministic, and per-window provenance below is
                 # what actually describes each observation.
                 catalog = catalog or search_response.catalog
-                selected = select(search_response.scenes)
+                selected = (
+                    select(search_response.scenes)
+                    if is_optical
+                    else _select_scene_sar(search_response.scenes, plan.bbox)
+                )
+                found = len(search_response.scenes)
+                report_progress(
+                    "scenes",
+                    f"{found} {_SOURCE_NAME[is_optical]} "
+                    f"{'scene' if found == 1 else 'scenes'} found, {period}",
+                )
 
                 imagery = None
                 imagery_error = None
                 if request.include_imagery and selected is not None:
+                    report_progress("scenes", "Fetching the scene preview")
                     asset = (
                         DEFAULT_IMAGERY_ASSET
                         if is_optical

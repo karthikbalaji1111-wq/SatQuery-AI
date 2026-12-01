@@ -127,6 +127,7 @@ class AnalysisOperation(StrEnum):
     TEMPORAL_NDWI = "temporal_ndwi"
     TEMPORAL_NDVI = "temporal_ndvi"
     TEMPORAL_NDBI = "temporal_ndbi"
+    FLOOD_MAPPING = "flood_mapping"
 
 
 @dataclass(frozen=True)
@@ -160,6 +161,8 @@ OPERATIONS: Mapping[AnalysisOperation, OperationSpec] = {
         OperationSpec(AnalysisOperation.TEMPORAL_NDWI, _OPTICAL, True, True, 10.0),
         OperationSpec(AnalysisOperation.TEMPORAL_NDVI, _OPTICAL, True, True, 10.0),
         OperationSpec(AnalysisOperation.TEMPORAL_NDBI, _OPTICAL, True, True, 10.0),
+        # One SAR date (water extent) or two (flood map); the 10 m RTC grid.
+        OperationSpec(AnalysisOperation.FLOOD_MAPPING, _SAR, False, True, 10.0),
     )
 }
 
@@ -969,6 +972,7 @@ def operations_for_flags(
     include_temporal_ndwi: bool = False,
     include_sar_backscatter: bool = False,
     temporal_index: str = "ndwi",
+    include_flood_mapping: bool = False,
 ) -> tuple[AnalysisOperation, ...]:
     """The live contract's flags, in the allowlist's vocabulary, de-duplicated.
 
@@ -984,6 +988,8 @@ def operations_for_flags(
         ordered.append(AnalysisOperation(f"temporal_{temporal_index}"))
     if include_sar_backscatter:
         ordered.append(AnalysisOperation.SAR_BACKSCATTER)
+    if include_flood_mapping:
+        ordered.append(AnalysisOperation.FLOOD_MAPPING)
     return tuple(dict.fromkeys(ordered))
 
 
@@ -996,6 +1002,7 @@ def requested_operations(request: AnalysisRequest) -> tuple[AnalysisOperation, .
         include_temporal_ndwi=request.include_temporal_ndwi,
         include_sar_backscatter=request.include_sar_backscatter,
         temporal_index=request.temporal_index,
+        include_flood_mapping=request.include_flood_mapping,
     )
 
 

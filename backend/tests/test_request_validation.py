@@ -175,7 +175,7 @@ def test_the_allowlist_matches_the_engines_that_exist() -> None:
     implemented = {op.value for op, spec in OPERATIONS.items() if spec.implemented}
     assert implemented == {
         "ndvi", "ndwi", "ndbi", "sar_backscatter",
-        "temporal_ndwi", "temporal_ndvi", "temporal_ndbi",
+        "temporal_ndwi", "temporal_ndvi", "temporal_ndbi", "flood_mapping",
     }
 
 

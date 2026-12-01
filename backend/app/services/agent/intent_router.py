@@ -79,8 +79,8 @@ _COMPARED_WITHOUT_A_LABEL = frozenset({"ndvi", "ndbi"})
 _UNSUPPORTED_MESSAGE = (
     "That request is outside what SatQuery measures. It computes vegetation "
     "(NDVI), water (NDWI), built-up area (NDBI), SAR backscatter, a two-period "
-    "comparison of water, vegetation or built-up area, or shows true-colour "
-    "imagery - for a named place and period."
+    "comparison of water, vegetation or built-up area, radar flood maps, or "
+    "shows true-colour imagery - for a named place and period."
 )
 
 DecisionSource = Literal["intent_model", "rules"]
@@ -183,6 +183,12 @@ def decide_operation(
         # Asked to LOOK, not to measure. A label cannot add a measurement
         # nobody asked for; the rules decide, and they retrieve the image.
         return OperationDecision("rules", "visual_question", prediction)
+
+    if "flood" in rules and reading.unsupported is None:
+        # Flood mapping has no model label: the model was trained when floods
+        # were refused and learned them as UNSUPPORTED. The rules read the
+        # flood request explicitly, so they decide.
+        return OperationDecision("rules", "outside_model_labels", prediction)
 
     if (
         reading.comparison

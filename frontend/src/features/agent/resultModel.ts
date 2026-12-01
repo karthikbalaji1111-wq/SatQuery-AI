@@ -335,7 +335,29 @@ export function observationOf(result: AgentResult): Observation | null {
   };
 }
 
+/** A radar flood map (two dates) or water extent (one date). */
+export interface FloodReading {
+  mode: "single" | "pair";
+  /** Newly flooded area, km2 (pair only). */
+  flooded: number | null;
+  /** Water on both dates, km2 (pair only). */
+  permanent: number | null;
+  /** Water on the earlier date only, km2 (pair only). */
+  receded: number | null;
+  /** Water on the date (single) or on the later date (pair), km2. */
+  water: number | null;
+  /** Share of the analysed area newly flooded (pair) or under water (single), %. */
+  share: number | null;
+  analysed: number | null;
+  threshold: number | null;
+  thresholdMethod: "automatic" | "standard" | null;
+  pixels: number | null;
+  before: { sceneId: string | null; acquired: string | null; period: string | null };
+  after: { sceneId: string | null; acquired: string | null; period: string | null };
+}
+
 export type ResultBody =
+  | { kind: "flood"; reading: FloodReading }
   | { kind: "index"; readings: IndexReading[]; scene: SceneRef | null }
   | { kind: "visual"; observation: Observation; scene: SceneRef | null }
   | { kind: "sar"; reading: SarReading; scene: SceneRef | null }
@@ -469,7 +491,46 @@ function sarReading(result: AgentResult): SarReading | null {
   };
 }
 
+function floodFrom(result: AgentResult): FloodReading | null {
+  const items = result.evidence.items;
+  if (!items.some((item) => item.id.startsWith("flood.") && item.measurement)) return null;
+  const flood = result.evidence.analysis?.flood ?? null;
+  const pair = items.some((item) => item.id === "flood.flood_flooded_area_km2");
+  const windows = result.evidence.execution?.windows ?? [];
+  const labelOf = (sceneId: string | null) =>
+    windows.find((w) => sceneId !== null && w.selected_scene_id === sceneId)?.label;
+  const side = (sceneId: string | null, acquired: string | null) => ({
+    sceneId,
+    acquired: acquisitionDate(acquired),
+    period: periodFor(result, labelOf(sceneId)),
+  });
+  return {
+    mode: pair ? "pair" : "single",
+    flooded: valueOf(items, "flood.flood_flooded_area_km2"),
+    permanent: valueOf(items, "flood.flood_permanent_water_km2"),
+    receded: valueOf(items, "flood.flood_receded_area_km2"),
+    water: pair ? flood?.water_area_km2 ?? null : valueOf(items, "flood.water_area_km2"),
+    share: pair
+      ? valueOf(items, "flood.flood_flooded_percent")
+      : valueOf(items, "flood.water_percent"),
+    analysed:
+      valueOf(items, "flood.flood_analysed_area_km2") ??
+      valueOf(items, "flood.water_analysed_area_km2"),
+    threshold:
+      valueOf(items, "flood.flood_threshold_db") ?? valueOf(items, "flood.water_threshold_db"),
+    thresholdMethod: flood?.threshold_method ?? null,
+    pixels:
+      valueOf(items, "flood.flood_paired_pixel_count") ??
+      valueOf(items, "flood.water_valid_pixel_count"),
+    before: side(flood?.first_scene_id ?? null, flood?.first_acquired_at ?? null),
+    after: side(flood?.second_scene_id ?? null, flood?.second_acquired_at ?? null),
+  };
+}
+
 export function resultSummary(result: AgentResult): ResultBody {
+  const flood = floodFrom(result);
+  if (flood) return { kind: "flood", reading: flood };
+
   const temporal = temporalFrom(result);
   if (temporal) return { kind: "temporal", reading: temporal };
 
@@ -571,6 +632,7 @@ const PLAIN_OPERATION: Record<string, string> = {
   temporal_ndvi: "vegetation change",
   temporal_ndbi: "built-up change",
   sar_backscatter: "radar",
+  flood_mapping: "flood map",
 };
 
 export function runStages(result: AgentResult): RunStage[] {

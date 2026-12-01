@@ -15,6 +15,8 @@ Here are some questions it can answer:
 - Analyze SAR backscatter around Marina Beach, Chennai in January 2025.
 - Compare water at Marina Beach, Chennai between January 2024 and January 2025.
 - Has the vegetation around Cubbon Park, Bengaluru changed between December 2023 and December 2024?
+- Map flooding in Kuttanad, Kerala between 28 July 2018 and 21 August 2018.
+- How much area was flooded around Morigaon, Assam between 6 June 2022 and 18 June 2022?
 - What do you see in the satellite image of Marina Beach, Chennai in January 2025?
 
 You need to tell it a place and a time. If something is missing, it asks you instead of guessing. If you ask for something it cannot do, like counting ships or predicting crop yield, it says so plainly.
@@ -24,6 +26,7 @@ You need to tell it a place and a time. If something is missing, it asks you ins
 
 - Vegetation (NDVI), water (NDWI) and built-up area (NDBI) from Sentinel-2 optical images.
 - Radar backscatter (VV and VH) from Sentinel-1 radar images.
+- Flood and water maps from Sentinel-1 radar. With two dates it tells you how much land was newly flooded, how much was water on both dates and how much water went away, and draws it on the map in red, blue and amber. With one date it gives the water extent. Radar sees through cloud, which matters because floods come with monsoon cloud.
 - Change between two dates for water, vegetation and built-up area.
 - The normal colour satellite image of the place, shown on the map.
 
@@ -39,7 +42,13 @@ The area can be as big as a whole city, about 45 km on each side, like all of Ch
 5. It measures what you asked for.
 6. It writes the answer using fixed sentences filled with the measured values, and then checks that every number in the answer really matches a measurement.
 
+While it runs, the Progress box shows each step as it happens: the place it found, how many images matched, which piece of a large area it is reading, and the final check. The map moves to the place as soon as it is found.
+
+The same old images always give the same numbers, so a result is kept in memory for a few hours. Asking the same question again (or one that picks the same images) answers in about a second instead of minutes, and the Progress box says it reused the earlier measurement.
+
 On screen you get a plain answer first ("The selected area shows a positive vegetation signal"), then a short "how we know", and then all the technical details if you want them.
+
+When the result is a measurement, "Download report (PDF)" makes a short report for officials: the question, the place and dates, the checked findings, the map as you framed it with its legend, how it was measured and its limits, the technical record, and the exact satellite images used. It is made in the browser from the result on screen, so it never says more than the measurements do.
 
 
 ## Does it need an AI key?
@@ -80,7 +89,7 @@ To check whether the backend is up, open http://localhost:8000/health. To check 
 - backend, from the backend folder: uv run pytest -q and then uv run ruff check .
 - frontend, from the frontend folder: npm test, npm run typecheck, npm run lint and npm run build
 
-Right now there are 3221 backend tests and 577 frontend tests, and they all pass. None of them call a real outside service.
+Right now there are 3300 backend tests and 610 frontend tests, and they all pass. None of them call a real outside service.
 
 
 ## Deploying
@@ -93,7 +102,8 @@ The backend runs on Render and the frontend on Vercel. For your own server there
 - GET /health: is the server alive
 - GET /ready: can it actually do its work right now
 - GET /api/v1/ai/models: which AI models are available
-- POST /api/v1/query/agent: ask a question (this is what the website uses)
+- POST /api/v1/query/agent: ask a question and get the whole answer at the end
+- POST /api/v1/query/agent/stream: the same, but sends each step as it happens and then the answer (this is what the website uses)
 - POST /api/v1/query/parse: turn a question into a structured request
 - POST /api/v1/query/build-plan: turn that request into an area and dates
 - POST /api/v1/query/execute: find and pick the satellite images
@@ -110,8 +120,9 @@ We want to be clear about the limits.
 - NDVI, NDWI and NDBI are indices, not classifiers. A high NDBI does not mean a building was detected, and a positive NDWI does not mean a water body or a flood was confirmed.
 - Built-up area (NDBI) uses a 20 m band, so its detail is 20 m even though the result is shown on the 10 m grid.
 - The two-date comparison compares averages. A pixel-by-pixel change is shown only when both images line up on exactly the same grid. It does not tell you what caused a change.
-- There is no two-date radar comparison yet.
-- Radar values come from a product that the provider (Microsoft Planetary Computer) has already terrain corrected. We do not do our own calibration, speckle filtering or terrain correction.
+- The flood map is a radar estimate of open water, not a confirmed flood map, and it does not say what caused the water. Calm water, wet sand and radar shadow behind hills can look alike, and water under trees or between buildings can be missed. There is no terrain mask yet.
+- Radar values come from a product that the provider (Microsoft Planetary Computer) has already terrain corrected. We do not do our own calibration or terrain correction. The flood map applies a simple 5 x 5 speckle filter before it separates water from land.
+- A first flood map can take a few minutes because the radar images are stored in Europe and are large. Repeat questions are fast because of the memory described above, but that memory is lost when the server restarts.
 - The cloud mask is only as good as the scene classification that comes with the image.
 - Absolute surface reflectance is not worked out. The indices are ratios, so they don't need it.
 - Nobody has checked the results against ground measurements yet.

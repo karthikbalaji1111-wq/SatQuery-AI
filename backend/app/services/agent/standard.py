@@ -75,6 +75,20 @@ _TEMPLATES: tuple[tuple[str, str], ...] = (
         "temporal_ndwi.difference.mean_ndbi_difference",
         "The mean NDBI difference was {value} index.",
     ),
+    # Radar flood map (two dates) and water extent (one date).
+    ("flood.flood_flooded_area_km2", "The newly flooded area was {value} km²."),
+    ("flood.flood_permanent_water_km2", "Permanent water covered {value} km²."),
+    ("flood.flood_receded_area_km2", "The receded area was {value} km²."),
+    (
+        "flood.flood_flooded_percent",
+        "The newly flooded area was {value} percent of the area analysed.",
+    ),
+    ("flood.water_area_km2", "Water covered {value} km²."),
+    ("flood.water_percent", "Water covered {value} percent of the area analysed."),
+    ("flood.flood_analysed_area_km2", "The area analysed was {value} km²."),
+    ("flood.water_analysed_area_km2", "The area analysed was {value} km²."),
+    ("flood.flood_threshold_db", "The water threshold was {value} dB."),
+    ("flood.water_threshold_db", "The water threshold was {value} dB."),
 )
 
 

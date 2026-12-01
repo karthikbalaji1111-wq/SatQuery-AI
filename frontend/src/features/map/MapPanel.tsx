@@ -24,6 +24,7 @@ import type {
 } from "./footprint";
 import { isGeoJsonSource } from "./footprint";
 import { configureMapLibreWorker } from "./maplibreWorker";
+import { registerMapSnapshot, snapshotOf } from "./mapSnapshot";
 
 /**
  * Put one image overlay on the map, or take it off.
@@ -295,6 +296,8 @@ export function MapPanel({
   // passing a fresh function each render cannot retrigger this effect.
   const factoryRef = useRef<MapFactory | undefined>(createMap);
   factoryRef.current = createMap;
+  const locatorRef = useRef(locator);
+  locatorRef.current = locator;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -312,6 +315,9 @@ export function MapPanel({
     }
     mapRef.current = map;
     map.on("load", () => setReady(true));
+    // The analysis map is the one a report shows; the locator inset is not.
+    const snapshots = !locatorRef.current;
+    if (snapshots) registerMapSnapshot(snapshotOf(map as never));
 
     // The container's width changes after the map is built - the scene spans
     // the full grid until an analysis panel appears beside it. Without this the
@@ -324,6 +330,7 @@ export function MapPanel({
     }
 
     return () => {
+      if (snapshots) registerMapSnapshot(null);
       observer?.disconnect();
       map.remove();
       mapRef.current = null;
@@ -501,7 +508,9 @@ function ImageryCaption({
   if (scene === null) return null;
 
   const title =
-    change !== null
+    change !== null && change.kind === "flood"
+      ? "Flood map · red newly flooded · blue water on both dates · amber receded"
+      : change !== null
       ? "NDWI change · later minus earlier"
       : ndwi !== null
         ? "Sentinel-2 · NDWI index"
@@ -719,6 +728,15 @@ function MapStatus({
             : imagery
               ? ` Scene ${imagery.scene_id} was retrieved but cannot be drawn here.`
               : ""}
+      </p>
+    );
+  }
+  if (hasChangeFootprint && change && change.kind === "flood") {
+    return (
+      <p className="hint">
+        Showing the radar flood map for scene {change.scene_id}. Red: newly
+        flooded. Blue: water on both dates. Amber: water that receded. Dry land
+        is transparent.
       </p>
     );
   }

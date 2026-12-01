@@ -39,6 +39,8 @@ APPROVED = {
     # Phase 18.1: registered deliberately. It was reserved through Phase 15-17
     # and appeared in DELIBERATELY_UNREGISTERED until the capability existed.
     "rs_model_analysis",
+    # Radar water and flood mapping: registered deliberately.
+    "flood_mapping",
 }
 
 #: Capabilities that exist in the system but are deliberately NOT model-callable.
@@ -105,7 +107,7 @@ def test_analysis_flags_are_distinct() -> None:
         for spec in TOOL_REGISTRY.values()
         if spec.analysis_flag is not None
     ]
-    assert len(flags) == len(set(flags)) == 3
+    assert len(flags) == len(set(flags)) == 4
 
 
 # =========================================================================== #

@@ -22,9 +22,12 @@ const STAGES: { label: string; detail: string }[] = [
 
 export function WorkspaceIntro({
   busy = false,
+  step = null,
   overlay = false,
 }: {
   busy?: boolean;
+  /** What the run in flight last reported, in the server's words. */
+  step?: string | null;
   /** Layered over the live map instead of standing in for it. */
   overlay?: boolean;
 }) {
@@ -42,10 +45,10 @@ export function WorkspaceIntro({
       >
         {busy ? (
           <>
-            <p className="intro-lead">Running the analysis…</p>
+            <p className="intro-lead">{step ?? "Running the analysis…"}</p>
             <p className="intro-note">
               The area, scene and measurements appear on this map when the
-              run returns - it is one request, answered as a whole.
+              run finishes. Each step is listed under Progress.
             </p>
           </>
         ) : (
@@ -85,9 +88,9 @@ export function WorkspaceIntro({
         <h2 id="map-heading" className="sr-only">
           Satellite scene
         </h2>
-        <p className="intro-lead">Running the analysis…</p>
+        <p className="intro-lead">{step ?? "Running the analysis…"}</p>
         <p className="intro-note">
-          Imagery and evidence appear here when the run returns.
+          Imagery and evidence appear here when the run finishes.
         </p>
       </section>
     );

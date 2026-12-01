@@ -125,6 +125,7 @@ that the running configuration is visible in one place.
 | `SATQUERY_IMAGERY_TILED_MAX_DIMENSION` | `5000` | Largest analysis area per side, read in tiles; larger areas are refused as too large (render.yaml: `4500`, a whole city such as Chennai) |
 | `SATQUERY_IMAGERY_TILED_MAX_WINDOW_PIXELS` | `25000000` | Total pixels a tiled analysis may cover (render.yaml: `16000000`) |
 | `SATQUERY_CLIENT_AI_SELECTION` | *(unset)* | Whether a caller may name an AI provider/model. Unset: allowed in development, refused in production |
+| `SATQUERY_ANALYSIS_CACHE_ENTRIES` | `16` | Completed analysis results kept in memory for six hours for an identical request; `0` turns it off |
 | `SATQUERY_LOG_FORMAT` | `text` | `json` writes one JSON object per log line |
 | `SATQUERY_METRICS_TOKEN` | *(unset)* | Bearer token for `GET /metrics`; unset, the route answers 404 |
 | `SATQUERY_GEOCODER_MIN_INTERVAL_SECONDS` | `1` | Minimum spacing between geocoder requests |
@@ -282,6 +283,26 @@ whether a local run can work.
 Do **not** wire `/ready` to the restart policy. "The AI provider is
 unconfigured" is not a reason to kill a healthy process, and restarting it will
 not configure anything.
+
+## Live progress and the result cache
+
+The website calls `POST /api/v1/query/agent/stream`, which runs exactly what
+`/agent` runs and sends `text/event-stream`: `progress` events while it works,
+then one `result` (the same body `/agent` returns) or one `error` (the usual
+error envelope). It has the same rate limit, workflow slot, time budget and
+body limit as `/agent`; a request refused before the run starts gets its normal
+status and JSON error. An idle stream sends a comment line every 15 seconds so
+a proxy does not close it during a long read, and `X-Accel-Buffering: no` stops
+a buffering proxy holding events back. If the browser reaches a server without
+the stream route (404), it falls back to `/agent`.
+
+Completed analysis results are kept in memory, keyed by the whole analysis
+request (the scenes, area and flags), for six hours, so a repeated question
+does not re-read the archive. Only results where every requested analysis
+completed are kept. `SATQUERY_ANALYSIS_CACHE_ENTRIES` (default 16, 0 turns it
+off) sets how many. The cache is per process and is lost on restart or deploy,
+so a code change can never be answered with an old result. After a deploy, run
+the demo questions once to fill it.
 
 ## Observability
 

@@ -15,6 +15,7 @@ import type {
   ImageryResponse,
   Modality,
   QueryTask,
+  RunProgress,
   SatelliteScene,
   SarBackscatterResult,
   SatQueryIntent,
@@ -45,7 +46,7 @@ import {
   type ResultBody,
   type RunStage,
 } from "./resultModel";
-import { decibels, pixelCount as pixels, signedIndex } from "./format";
+import { areaKm2, decibels, pixelCount as pixels, share, signedIndex } from "./format";
 import {
   describeObservation,
   formatDay,
@@ -95,6 +96,12 @@ const EXAMPLE_QUESTIONS = [
     question:
       "Compare water at Marina Beach, Chennai between January 2024 and January 2025.",
   },
+  // A real flood: the 2018 Kerala floods, between two radar passes of the
+  // same satellite track (verified to return a flood map).
+  {
+    label: "Flood map",
+    question: "Map flooding in Kuttanad, Kerala between 28 July 2018 and 21 August 2018.",
+  },
 ];
 
 /**
@@ -121,6 +128,7 @@ const TOOL_STAGES: Record<AgentToolName, string> = {
   sar_backscatter_statistics: "sar_backscatter",
   temporal_ndwi_statistics: "ndwi_temporal",
   rs_model_analysis: "vlm_observe",
+  flood_mapping: "flood_map",
 };
 
 const TOOL_KINDS: Record<AgentToolName, string> = {
@@ -130,6 +138,7 @@ const TOOL_KINDS: Record<AgentToolName, string> = {
   sar_backscatter_statistics: "index",
   temporal_ndwi_statistics: "index",
   rs_model_analysis: "model",
+  flood_mapping: "index",
 };
 
 /**
@@ -426,8 +435,8 @@ export function AgentQueryCard({ run }: { run: AgentRun }) {
 
       <p id="agent-capabilities" className="query-hint">
         Ask for vegetation (NDVI), water (NDWI), built-up area (NDBI), radar
-        backscatter, or how any of the three changed between two periods — for a named place
-        and month. Enter to run.
+        backscatter, how any of the three changed between two periods, or a radar
+        flood map between two dates — for a named place and month. Enter to run.
       </p>
 
       {step === undefined ? (
@@ -617,13 +626,7 @@ export function AgentPipeline({ run }: { run: AgentRun }) {
       </h2>
 
       {busy ? (
-        // One request, no progress events: what is running is said, and no
-        // stage is claimed to be active before the response says it ran.
-        <p className="run-running" role="status">
-          Understanding the question, resolving the location, finding
-          satellite scenes and measuring — each stage is reported when the run
-          returns.
-        </p>
+        <LiveStages progress={run.progress} />
       ) : result !== null ? (
         <RunStages stages={runStages(result)} />
       ) : null}
@@ -660,6 +663,53 @@ export function AgentPipeline({ run }: { run: AgentRun }) {
         </span>
       </div>
     </section>
+  );
+}
+
+const LIVE_STAGES: { key: RunProgress["stage"]; name: string }[] = [
+  { key: "question", name: "Question" },
+  { key: "location", name: "Location" },
+  { key: "scenes", name: "Scenes" },
+  { key: "measurement", name: "Measurement" },
+  { key: "answer", name: "Answer" },
+];
+
+/**
+ * The run in flight, as the server reports it.
+ *
+ * Only what the server has said is shown: a stage is "done" once a later one
+ * has begun, "now" while it is the latest, and blank until it starts. No stage
+ * is ever marked as running on a guess.
+ */
+export function LiveStages({ progress }: { progress: RunProgress[] }) {
+  const latest = progress.at(-1) ?? null;
+  const reached = latest
+    ? LIVE_STAGES.findIndex((stage) => stage.key === latest.stage)
+    : -1;
+  return (
+    <div className="live-run">
+      <p className="sr-only" role="status" aria-live="polite">
+        {latest ? latest.message : "Sending the question"}
+      </p>
+      <ol className="live-stages" aria-label="Progress so far">
+        {LIVE_STAGES.map((stage, index) => {
+          const last = [...progress].reverse().find((p) => p.stage === stage.key);
+          const state =
+            index < reached ? "done" : index === reached ? "now" : "pending";
+          return (
+            <li key={stage.key} data-state={state}>
+              <span className="live-stage-name">{stage.name}</span>
+              <span className="live-stage-detail">
+                {last ? last.message : index === 0 && reached < 0 ? "Sending…" : ""}
+                {last && last.total !== null && last.done !== null && (
+                  <> · {last.done} of {last.total} tiles</>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -1388,6 +1438,62 @@ function qualityText(quality: Quality): string {
  */
 function ResultCard({ body, change }: { body: ResultBody; change?: string }) {
   switch (body.kind) {
+    case "flood": {
+      const r = body.reading;
+      if (r.mode === "pair") {
+        return (
+          <div className="result-card" data-kind="flood">
+            <p className="result-op">
+              Flood map <span className="result-op-code">· Sentinel-1 radar, two dates</span>
+            </p>
+            <p className="result-question">Newly flooded</p>
+            <p className="result-value">{r.flooded === null ? "—" : areaKm2(r.flooded)}</p>
+            {r.share !== null && (
+              <p className="result-sub">{share(r.share)} of the area analysed</p>
+            )}
+            <dl className="result-sar">
+              {r.permanent !== null && (
+                <div>
+                  <dt>Water on both dates</dt>
+                  <dd>{areaKm2(r.permanent)}</dd>
+                </div>
+              )}
+              {r.receded !== null && (
+                <div>
+                  <dt>Receded</dt>
+                  <dd>{areaKm2(r.receded)}</dd>
+                </div>
+              )}
+              {r.analysed !== null && (
+                <div>
+                  <dt>Area analysed</dt>
+                  <dd>{areaKm2(r.analysed)}</dd>
+                </div>
+              )}
+            </dl>
+            <p className="result-sub">
+              On the map: red is newly flooded, blue is water on both dates,
+              amber is water that receded. A measured change - no cause is
+              inferred.
+            </p>
+          </div>
+        );
+      }
+      return (
+        <div className="result-card" data-kind="flood">
+          <p className="result-op">
+            Water extent <span className="result-op-code">· Sentinel-1 radar</span>
+          </p>
+          <p className="result-value">{r.water === null ? "—" : areaKm2(r.water)}</p>
+          {r.share !== null && r.analysed !== null && (
+            <p className="result-sub">
+              {share(r.share)} of {areaKm2(r.analysed)} analysed
+            </p>
+          )}
+          <p className="result-sub">On the map, open water is shown in blue.</p>
+        </div>
+      );
+    }
     case "index":
       return (
         <div className="result-card" data-kind="index" data-count={body.readings.length}>
@@ -1672,6 +1778,20 @@ function ResultContextList({
     });
     const day = formatDay(scene.acquired);
     if (day) rows.push({ label: "Date", value: day, title: scene.acquired ?? undefined });
+  }
+  if (body.kind === "flood") {
+    const { before, after, mode } = body.reading;
+    const day = (side: typeof before) => formatDay(side.acquired) ?? side.period;
+    const value =
+      mode === "pair"
+        ? [day(before), day(after)].filter(Boolean).join(" → ")
+        : day(after);
+    if (value) {
+      rows.push({
+        label: mode === "pair" ? "Radar images" : "Radar image",
+        value: `Sentinel-1 · ${value}`,
+      });
+    }
   }
   if (context.sceneCount !== null && body.kind !== "temporal") {
     rows.push({
@@ -2010,6 +2130,7 @@ export function AgentObservationPanel({
   busy = false,
   stale = false,
   onExport,
+  onReport,
 }: {
   evidence: Evidence | null;
   /**
@@ -2024,7 +2145,23 @@ export function AgentObservationPanel({
   /** The evidence belongs to the previous question; a new one is running. */
   stale?: boolean;
   onExport?: () => void;
+  /** Download the officials' PDF report; absent when the run has nothing to report. */
+  onReport?: () => Promise<void>;
 }) {
+  const [reporting, setReporting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  async function report() {
+    if (!onReport || reporting) return;
+    setReporting(true);
+    setReportError(null);
+    try {
+      await onReport();
+    } catch {
+      setReportError("The report could not be made. Please try again.");
+    } finally {
+      setReporting(false);
+    }
+  }
   const observations = (evidence?.items ?? []).filter(
     (item) => item.source === "model" && item.visual !== null,
   );
@@ -2085,11 +2222,32 @@ export function AgentObservationPanel({
         ))
       )}
 
-      {onExport && (
+      {(onExport || onReport) && (
         <div className="rail-actions">
-          <button type="button" className="btn-primary" onClick={onExport}>
-            Export evidence (JSON)
-          </button>
+          {onReport && (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => void report()}
+              disabled={reporting}
+            >
+              {reporting ? "Preparing report…" : "Download report (PDF)"}
+            </button>
+          )}
+          {onExport && (
+            <button
+              type="button"
+              className={onReport ? undefined : "btn-primary"}
+              onClick={onExport}
+            >
+              Export evidence (JSON)
+            </button>
+          )}
+          {reportError && (
+            <p className="rail-error" role="alert">
+              {reportError}
+            </p>
+          )}
         </div>
       )}
     </section>
