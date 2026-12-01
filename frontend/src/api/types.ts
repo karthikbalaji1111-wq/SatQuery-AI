@@ -955,6 +955,19 @@ export interface AgentClarification {
   understood_periods: TimeRange[];
 }
 
+/**
+ * One step of a run in progress, from `POST /api/v1/query/agent/stream`.
+ * `done`/`total` count units of work (tiles read) when the step has them.
+ */
+export interface RunProgress {
+  stage: "question" | "location" | "scenes" | "measurement" | "answer";
+  message: string;
+  done: number | null;
+  total: number | null;
+  /** The area resolved, [west, south, east, north], on the step that resolved it. */
+  bbox: [number, number, number, number] | null;
+}
+
 export interface AgentQuestionRequest {
   question: string;
   /**

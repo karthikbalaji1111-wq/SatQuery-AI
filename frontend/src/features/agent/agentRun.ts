@@ -1,12 +1,13 @@
 import { type FormEvent, useRef, useState } from "react";
 
-import { askAgent } from "../../api/agent";
+import { askAgentStream } from "../../api/agent";
 import { ApiError, describeApiError } from "../../api/client";
 import type {
   AgentResult,
   ImageryResponse,
   NdwiOverlay,
   QueryExecutionResult,
+  RunProgress,
 } from "../../api/types";
 import type { AiProvider } from "../../api/types";
 import type { MapAoi } from "../map/footprint";
@@ -100,6 +101,12 @@ export interface AgentRun {
    */
   asked: AskedRequest | null;
   askState: AskState;
+  /**
+   * What the run in flight has reported so far, oldest first: the place it
+   * resolved, the scenes it found, the tile it is reading. Empty before the
+   * first report and once the run has finished.
+   */
+  progress: RunProgress[];
   /** The completed result of the CURRENT run, or null while one is running. */
   result: AgentResult | null;
   /**
@@ -143,6 +150,7 @@ export function useAgentRun({
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState<AskedRequest | null>(null);
   const [askState, setAskState] = useState<AskState>({ status: "idle" });
+  const [progress, setProgress] = useState<RunProgress[]>([]);
 
   /**
    * Which run owns the screen.
@@ -194,6 +202,7 @@ export function useAgentRun({
     abortRef.current = controller;
 
     onStart?.();
+    setProgress([]);
     // The previous result stays on screen, MARKED as previous, until this run
     // answers - the map keeps its place and the panels do not blank out. It is
     // never merged with the new result: on completion every layer is
@@ -208,9 +217,9 @@ export function useAgentRun({
             : null,
     }));
 
-    // Round-trip time, measured here. The backend reports no timing of its
-    // own, so this is labelled as what it is - the request - and never split
-    // into per-stage figures the server did not produce.
+    // Round-trip time, measured here. The server reports which stage it is in
+    // but no timing, so this is labelled as what it is - the request - and
+    // never split into per-stage figures the server did not produce.
     const startedAt = Date.now();
     // Frozen at the moment of submission, from the values this request actually
     // uses. Every provenance surface reads the snapshot from here on.
@@ -226,14 +235,25 @@ export function useAgentRun({
     };
     setAsked(submitted);
     try {
-      const answer = await askAgent(submitted.question, {
+      const answer = await askAgentStream(submitted.question, {
         provider,
         model,
         signal: controller.signal,
+        onProgress: (step) => {
+          // A superseded run's reports are dropped, like its result.
+          if (ticket !== ticketRef.current) return;
+          setProgress((steps) => [...steps, step]);
+          // The place is known long before its measurements: show it now.
+          if (step.bbox !== null) {
+            const [west, south, east, north] = step.bbox;
+            onAoi?.({ west, south, east, north, scene_id: null });
+          }
+        },
       });
       // Superseded: a newer run owns the screen. Drop this result entirely
       // rather than painting it over the newer one.
       if (ticket !== ticketRef.current) return;
+      setProgress([]);
       setAskState({
         status: "done",
         result: answer,
@@ -270,6 +290,7 @@ export function useAgentRun({
       // A superseded or cleared run reports nothing: its abort is an intended
       // outcome, not a fault the reader needs to see.
       if (ticket !== ticketRef.current) return;
+      setProgress([]);
       setAskState({ status: "error", message: errorMessage(error) });
       // The previous result was only held while this run could replace it.
       reset();
@@ -287,6 +308,7 @@ export function useAgentRun({
     // The snapshot goes with the result it described. Leaving it would let a
     // cleared screen still name a question no longer shown.
     setAsked(null);
+    setProgress([]);
     setAskState({ status: "idle" });
     reset();
   }
@@ -296,6 +318,7 @@ export function useAgentRun({
     asked,
     setQuestion,
     askState,
+    progress,
     result,
     displayed,
     stale: busy && previous !== null,

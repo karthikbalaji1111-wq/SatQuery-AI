@@ -13,6 +13,8 @@ import {
   AgentQueryCard,
 } from "./features/agent/AgentPanel";
 import { useAgentRun } from "./features/agent/agentRun";
+import { downloadOfficialReport } from "./features/report/download";
+import { reportable } from "./features/report/officialReport";
 import { runContextFrom } from "./features/agent/derive";
 import type { MapAoi } from "./features/map/footprint";
 import {
@@ -214,6 +216,11 @@ export function App() {
             busy={run.busy}
             stale={run.stale}
             onExport={hasCompletedResult ? exportEvidence : undefined}
+            onReport={
+              hasCompletedResult && reportable(run.result) && run.asked
+                ? () => downloadOfficialReport(run.result!, run.asked!.question)
+                : undefined
+            }
           />
           <AgentEvidencePanel
             evidence={run.displayed?.evidence ?? null}
@@ -251,7 +258,11 @@ export function App() {
               busy={run.busy}
               stale={run.stale}
             />
-            {!hasGeography && <WorkspaceIntro busy={run.busy} overlay />}
+            {!hasGeography && <WorkspaceIntro
+                busy={run.busy}
+                step={run.progress.at(-1)?.message ?? null}
+                overlay
+              />}
           </div>
         </div>
       </main>

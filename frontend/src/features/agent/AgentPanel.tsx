@@ -15,6 +15,7 @@ import type {
   ImageryResponse,
   Modality,
   QueryTask,
+  RunProgress,
   SatelliteScene,
   SarBackscatterResult,
   SatQueryIntent,
@@ -625,13 +626,7 @@ export function AgentPipeline({ run }: { run: AgentRun }) {
       </h2>
 
       {busy ? (
-        // One request, no progress events: what is running is said, and no
-        // stage is claimed to be active before the response says it ran.
-        <p className="run-running" role="status">
-          Understanding the question, resolving the location, finding
-          satellite scenes and measuring — each stage is reported when the run
-          returns.
-        </p>
+        <LiveStages progress={run.progress} />
       ) : result !== null ? (
         <RunStages stages={runStages(result)} />
       ) : null}
@@ -668,6 +663,53 @@ export function AgentPipeline({ run }: { run: AgentRun }) {
         </span>
       </div>
     </section>
+  );
+}
+
+const LIVE_STAGES: { key: RunProgress["stage"]; name: string }[] = [
+  { key: "question", name: "Question" },
+  { key: "location", name: "Location" },
+  { key: "scenes", name: "Scenes" },
+  { key: "measurement", name: "Measurement" },
+  { key: "answer", name: "Answer" },
+];
+
+/**
+ * The run in flight, as the server reports it.
+ *
+ * Only what the server has said is shown: a stage is "done" once a later one
+ * has begun, "now" while it is the latest, and blank until it starts. No stage
+ * is ever marked as running on a guess.
+ */
+export function LiveStages({ progress }: { progress: RunProgress[] }) {
+  const latest = progress.at(-1) ?? null;
+  const reached = latest
+    ? LIVE_STAGES.findIndex((stage) => stage.key === latest.stage)
+    : -1;
+  return (
+    <div className="live-run">
+      <p className="sr-only" role="status" aria-live="polite">
+        {latest ? latest.message : "Sending the question"}
+      </p>
+      <ol className="live-stages" aria-label="Progress so far">
+        {LIVE_STAGES.map((stage, index) => {
+          const last = [...progress].reverse().find((p) => p.stage === stage.key);
+          const state =
+            index < reached ? "done" : index === reached ? "now" : "pending";
+          return (
+            <li key={stage.key} data-state={state}>
+              <span className="live-stage-name">{stage.name}</span>
+              <span className="live-stage-detail">
+                {last ? last.message : index === 0 && reached < 0 ? "Sending…" : ""}
+                {last && last.total !== null && last.done !== null && (
+                  <> · {last.done} of {last.total} tiles</>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -2088,6 +2130,7 @@ export function AgentObservationPanel({
   busy = false,
   stale = false,
   onExport,
+  onReport,
 }: {
   evidence: Evidence | null;
   /**
@@ -2102,7 +2145,23 @@ export function AgentObservationPanel({
   /** The evidence belongs to the previous question; a new one is running. */
   stale?: boolean;
   onExport?: () => void;
+  /** Download the officials' PDF report; absent when the run has nothing to report. */
+  onReport?: () => Promise<void>;
 }) {
+  const [reporting, setReporting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  async function report() {
+    if (!onReport || reporting) return;
+    setReporting(true);
+    setReportError(null);
+    try {
+      await onReport();
+    } catch {
+      setReportError("The report could not be made. Please try again.");
+    } finally {
+      setReporting(false);
+    }
+  }
   const observations = (evidence?.items ?? []).filter(
     (item) => item.source === "model" && item.visual !== null,
   );
@@ -2163,11 +2222,32 @@ export function AgentObservationPanel({
         ))
       )}
 
-      {onExport && (
+      {(onExport || onReport) && (
         <div className="rail-actions">
-          <button type="button" className="btn-primary" onClick={onExport}>
-            Export evidence (JSON)
-          </button>
+          {onReport && (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => void report()}
+              disabled={reporting}
+            >
+              {reporting ? "Preparing report…" : "Download report (PDF)"}
+            </button>
+          )}
+          {onExport && (
+            <button
+              type="button"
+              className={onReport ? undefined : "btn-primary"}
+              onClick={onExport}
+            >
+              Export evidence (JSON)
+            </button>
+          )}
+          {reportError && (
+            <p className="rail-error" role="alert">
+              {reportError}
+            </p>
+          )}
         </div>
       )}
     </section>

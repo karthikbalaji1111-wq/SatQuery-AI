@@ -70,6 +70,16 @@ export async function apiRequest<T>(
     throw new ApiError(`Network request to ${url} failed`, 0, "network_error");
   }
 
+  return readJson<T>(response);
+}
+
+/**
+ * The body of a response the server sent in one piece, or the error it
+ * describes. Shared by {@link apiRequest} and the streaming agent client, which
+ * meets the same JSON envelope whenever a request is refused before its stream
+ * starts.
+ */
+export async function readJson<T>(response: Response): Promise<T> {
   const text = await response.text();
   let parsed: unknown = null;
   if (text) {
