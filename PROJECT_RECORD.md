@@ -3275,3 +3275,65 @@ contracted geocoder and tile server; revoking the keys in the local
 | `npm run test` | **566 passed**, coverage 94% |
 | `npm run lint` / `typecheck` / `build` | clean |
 | `pip-audit` / `npm audit` | 0 known vulnerabilities |
+
+## 38. Radar flood maps, live progress, result cache and officials' report - IMPLEMENTED (2026-12-01)
+
+**Why.** The hackathon brief asked for an industry-ready product, and indices
+alone answer a narrow question. Floods are the disaster India maps most often,
+and monsoon cloud hides them from optical satellites. A first flood map also
+takes minutes, and a single spinner for that long reads as a hang.
+
+**Flood and water mapping** (`analysis/flood.py`, `_flood_mapping` in the
+analysis service). Sentinel-1 RTC VV in linear power, 5 x 5 boxcar speckle
+filter, then dB. Otsu's threshold on the area's own 0.1 dB histogram, used only
+between -24 and -12 dB, else the standard -18 dB. Two dates: a joint histogram
+classes every pixel valid on both dates as newly flooded, permanent water,
+receded or dry; one date gives the water extent. Large areas are read in tiles
+with a 2-pixel halo and planned 4 pixels smaller, and a tiled run equals one
+read exactly (tested). The radar frame covering most of the area is chosen
+first (Kerala coverage 21% -> 79%). The agent reads flood words, plans
+`execute_query` + `flood_mapping`, writes fixed sentences, and grounding checks
+each flood figure by name and unit. The map draws red (newly flooded), blue
+(water on both dates) and amber (receded).
+
+Verified live: Kuttanad, Kerala, 28 July vs 21 August 2018: 41.05 km2 newly
+flooded, 163.6 km2 permanent water, 6.142 km2 receded, 356.9 km2 analysed,
+threshold -12.6 dB (automatic). Morigaon, Assam, 6 vs 18 June 2022: 4.24 km2
+newly flooded, threshold -18 dB (standard).
+
+**Live progress.** `POST /api/v1/query/agent/stream` streams `progress` events
+(question, location with its box, scenes found per date, tile k of N, answer
+check) and then the same result as `/agent`. A `ContextVar` sink in
+`core/observability.py` carries reports from any layer; with no listener every
+report is a no-op. Same rate limit, slot (held for the whole stream - tested),
+budget and body limit. The website shows each stage as it happens and moves
+the map to the place when it is found; it falls back to `/agent` on a 404.
+
+**Result cache** (`analysis/cache.py`). Completed results keyed by the SHA-256
+of the whole analysis request, 16 entries, six hours, per process. Only fully
+completed results are kept. Measured: Kerala 95 s first, 1 s repeated, same
+answer. The progress list says when a measurement was reused.
+
+**Why the first run is slow.** The RTC archive is in Azure West Europe. From
+the development machine one 1024 x 1024 VV read took 17-27 s whether or not
+GDAL's parallel range requests were enabled, and 3.4 MB ranges hit the 30 s
+HTTP timeout and were retried. The limit is the network, so GDAL settings were
+left unchanged.
+
+**Officials' report.** "Download report (PDF)" builds an A4 PDF in the browser
+with a small dependency-free writer (`features/report/pdf.ts`, standard
+Helvetica, WinAnsi text, JPEG images): question, place, periods, checked
+findings, the map as framed on screen (captured inside MapLibre's next render)
+with its legend, method and limits, the technical record, the scenes read, and
+the Copernicus credit. Only a measured result offers it. Checked by rendering
+the file with macOS PDFKit.
+
+**Still open.** No comparison with a reference flood map (for example
+Copernicus EMS); no terrain mask; the cache does not survive a restart.
+
+| Check | Result |
+| --- | --- |
+| `pytest -q` | **3300 passed** |
+| `ruff check .` | clean |
+| `npm run test` | **610 passed** |
+| `npm run lint` / `typecheck` / `build` | clean |
