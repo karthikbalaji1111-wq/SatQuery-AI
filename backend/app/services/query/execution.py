@@ -19,12 +19,14 @@ low-level transport/raster helpers - only the public service entry points.
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import date
 
 from fastapi.concurrency import run_in_threadpool
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
+from app.core.observability import report_progress
 from app.services.base import DomainService
 from app.services.geospatial.schemas import BoundingBox
 from app.services.query.schemas import (
@@ -33,6 +35,7 @@ from app.services.query.schemas import (
     QueryExecutionRequest,
     QueryExecutionResult,
     ResolvedQueryPlan,
+    TimeRange,
     expand_windows,
 )
 from app.services.query.service import QueryService
@@ -51,6 +54,19 @@ logger = get_logger("query.execution")
 
 _OPTICAL: Modality = "sentinel-2-optical"
 _SAR: Modality = "sentinel-1-sar"
+
+
+_SOURCE_NAME = {True: "Sentinel-2", False: "Sentinel-1 radar"}
+
+
+def _period(time_range: TimeRange) -> str:
+    """"1 Jan 2025 to 31 Jan 2025", or one date when the window is one day."""
+
+    def day(value: date) -> str:
+        return f"{value.day} {value:%b %Y}"
+
+    start, end = time_range.start_date, time_range.end_date
+    return day(start) if start == end else f"{day(start)} to {day(end)}"
 
 
 def _collection_for(modality: Modality, settings: Settings) -> str | None:
@@ -191,7 +207,14 @@ class QueryExecutionService(DomainService):
         """
 
         intent = request.intent
+        report_progress("location", f"Finding {intent.location_query}")
         plan = await self._query.build_plan(intent)
+        box = plan.bbox
+        report_progress(
+            "location",
+            f"Located {plan.matched_name or intent.location_query}",
+            bbox=(box.west, box.south, box.east, box.north),
+        )
         if before_discovery is not None:
             before_discovery(plan)
 
@@ -206,6 +229,10 @@ class QueryExecutionService(DomainService):
             select = _select_scene if is_optical else _select_scene_sar
 
             for label, time_range in _expand_windows(intent):
+                period = _period(time_range)
+                report_progress(
+                    "scenes", f"Searching {_SOURCE_NAME[is_optical]} scenes, {period}"
+                )
                 try:
                     search_response = await self._satellite.search(
                         SceneSearchRequest(
@@ -256,10 +283,17 @@ class QueryExecutionService(DomainService):
                     if is_optical
                     else _select_scene_sar(search_response.scenes, plan.bbox)
                 )
+                found = len(search_response.scenes)
+                report_progress(
+                    "scenes",
+                    f"{found} {_SOURCE_NAME[is_optical]} "
+                    f"{'scene' if found == 1 else 'scenes'} found, {period}",
+                )
 
                 imagery = None
                 imagery_error = None
                 if request.include_imagery and selected is not None:
+                    report_progress("scenes", "Fetching the scene preview")
                     asset = (
                         DEFAULT_IMAGERY_ASSET
                         if is_optical

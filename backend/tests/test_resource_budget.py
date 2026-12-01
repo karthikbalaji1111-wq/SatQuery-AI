@@ -225,7 +225,7 @@ def test_work_inside_the_budget_returns_its_result() -> None:
 
 def test_every_expensive_route_awaits_through_the_budget() -> None:
     for path, calls in {
-        "app/api/routes/query.py": 4,
+        "app/api/routes/query.py": 5,  # parse, execute, analyze, agent, agent/stream
         "app/api/routes/satellite.py": 1,
     }.items():
         source = (BACKEND / path).read_text()

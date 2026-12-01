@@ -37,7 +37,9 @@ from fastapi.concurrency import run_in_threadpool
 
 from app.core.errors import AppError
 from app.core.logging import get_logger
+from app.core.observability import report_progress, tracked
 from app.services.analysis import geometry
+from app.services.analysis.cache import AnalysisCache
 from app.services.analysis.engines import (
     _grids_are_comparable,
     compare_index_observations,
@@ -447,8 +449,16 @@ class AnalysisService(DomainService):
 
     name = "analysis"
 
-    def __init__(self, *, imagery_service: ImageryService | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        imagery_service: ImageryService | None = None,
+        cache: AnalysisCache | None = None,
+    ) -> None:
         self._imagery = imagery_service or ImageryService()
+        #: Results already measured for an identical request (see ``cache``).
+        #: None - the default, and in every test - measures every time.
+        self._cache = cache
 
     def _declared_read_limits(self) -> QuantitativeReadLimits | None:
         """The window the reader refuses beyond, if it declares one.
@@ -744,7 +754,7 @@ class AnalysisService(DomainService):
         parts: dict[str, list[tuple[list[Measurement], PixelQuality, GridState]]] = {
             key: [] for key in keys
         }
-        for tile in plan.tiles:
+        for tile in tracked(plan.tiles, "Reading image tiles"):
             live = tuple(k for k in keys if k not in failed)
             if not live:
                 break
@@ -875,7 +885,7 @@ class AnalysisService(DomainService):
         differences: list[SarPolarizationDifference] = []
         difference_refusals: list[str] = []
         states: list[GridState] = []
-        for tile in plan.tiles:
+        for tile in tracked(plan.tiles, "Reading radar tiles"):
             wanted = [p for p in SAR_POLARIZATIONS if p not in failed]
             reads = await asyncio.gather(
                 *(
@@ -1086,7 +1096,7 @@ class AnalysisService(DomainService):
             assert first_plan is not None
             accumulator = ChangeAccumulator(first_plan, index=index.key, label=index.label)
             sides: list[list[tuple[list[Measurement], PixelQuality, GridState]]] = [[], []]
-            for tile in first_plan.tiles:
+            for tile in tracked(first_plan.tiles, "Reading both dates, tile by tile"):
                 both = await asyncio.gather(
                     *(
                         self._observation_tile(
@@ -2203,7 +2213,8 @@ class AnalysisService(DomainService):
                     paired=paired,
                 )
                 t = plan.transform
-                for tile in plan.tiles:
+                reading = "Reading both radar dates" if paired else "Reading the radar image"
+                for tile in tracked(plan.tiles, f"{reading}, tile by tile"):
                     read = halo_read(
                         row_off=tile.row_off,
                         col_off=tile.col_off,
@@ -2250,12 +2261,17 @@ class AnalysisService(DomainService):
                     accumulator.notes.append(self._tiling_note(plan))
                 area_grid = plan.grid
             else:
+                report_progress(
+                    "measurement",
+                    "Reading both radar images" if paired else "Reading the radar image",
+                )
                 bands = await asyncio.gather(
                     *(
                         self._read_vv(window, collection, bbox)
                         for window, (_, collection) in zip(dates, prepared, strict=True)
                     )
                 )
+                report_progress("measurement", "Separating water from land")
                 if paired:
                     problem = geometry.same_grid_problem(
                         geometry.Grid.of(bands[0]), geometry.Grid.of(bands[1])
@@ -2320,7 +2336,28 @@ class AnalysisService(DomainService):
         return result, warnings
 
     async def analyze(self, request: AnalysisRequest) -> AnalysisResult:
-        """Interpret ``request.execution``; the task comes from its intent."""
+        """Interpret ``request.execution``; the task comes from its intent.
+
+        An identical request already measured in this process is answered from
+        the cache - the same scenes give the same numbers - and the reader is
+        told so in the progress it is shown.
+        """
+
+        if self._cache is None:
+            return await self._analyze(request)
+        key = self._cache.key(request)
+        kept = self._cache.get(key)
+        if kept is not None:
+            logger.info("Analysis answered from the cache")
+            report_progress(
+                "measurement", "Using the measurement already made for these same scenes"
+            )
+            return kept
+        result = await self._analyze(request)
+        self._cache.put(key, result)
+        return result
+
+    async def _analyze(self, request: AnalysisRequest) -> AnalysisResult:
 
         # Stage 1 of the scientific pipeline, before the first read: a request
         # that cannot be measured is refused here, with a specific code, rather

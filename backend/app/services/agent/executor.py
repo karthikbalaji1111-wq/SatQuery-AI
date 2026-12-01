@@ -55,6 +55,7 @@ from app.core.errors import (
     RateLimitedError,
 )
 from app.core.logging import get_logger
+from app.core.observability import report_progress
 from app.services.agent.registry import AnalysisFlag, resolve_tool
 from app.services.agent.schemas import (
     AgentEvidence,
@@ -753,6 +754,7 @@ class AgentExecutor:
             indices=indices,
             temporal_index=temporal_index,  # type: ignore[arg-type]
         )
+        report_progress("measurement", "Measuring the selected scenes")
         try:
             result = await self._analysis.analyze(request)
         except AppError as exc:

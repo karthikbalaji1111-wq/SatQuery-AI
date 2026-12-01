@@ -517,6 +517,7 @@ def test_analyze_endpoint_returns_200_for_unimplemented_tasks(task: str) -> None
 def test_analyze_endpoint_uses_the_dependency_override() -> None:
     class RecordingAnalysisService(AnalysisService):
         def __init__(self) -> None:
+            super().__init__()
             self.requests: list[AnalysisRequest] = []
 
         async def analyze(self, request: AnalysisRequest) -> AnalysisResult:

@@ -300,6 +300,7 @@ EXPENSIVE = [
     "/execute",
     "/analyze",
     "/agent",
+    "/agent/stream",
     "/search",
     "/imagery",
     "/resolve",
@@ -312,6 +313,7 @@ SLOT_HOLDERS = [
     "/execute",
     "/analyze",
     "/agent",
+    "/agent/stream",
     "/imagery",
 ]
 

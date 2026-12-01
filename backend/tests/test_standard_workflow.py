@@ -529,7 +529,7 @@ class EngineAnalysis:
     NDWI_MEAN = 0.146391
     VV_MEAN = -5.44372
 
-    def __init__(self) -> None:
+    def __init__(self, **_: object) -> None:  # accepts the routes' ``cache=``
         self.calls: list[AnalysisRequest] = []
 
     async def analyze(self, request: AnalysisRequest) -> AnalysisResult:

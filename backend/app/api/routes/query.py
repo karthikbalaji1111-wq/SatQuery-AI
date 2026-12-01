@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import json
+from collections.abc import AsyncIterator
+from functools import lru_cache
+
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import StreamingResponse
 
 from app.core.config import get_settings
 from app.core.errors import AiSelectionDisabledError, AppError
 from app.core.limits import rate_limited, within_budget, workflow_slot
-from app.core.observability import workflow
+from app.core.logging import get_logger
+from app.core.observability import Progress, progress_to, workflow
 from app.services.agent.executor import AgentExecutor
 from app.services.agent.intent_model import load_intent_classifier
 from app.services.agent.providers.factory import (
@@ -26,6 +34,7 @@ from app.services.agent.standard import (
 from app.services.agent.visual import VisualAnalyst
 from app.services.ai import AiService, ParsePromptRequest
 from app.services.analysis import AnalysisRequest, AnalysisResult, AnalysisService
+from app.services.analysis.cache import AnalysisCache
 from app.services.query import (
     QueryExecutionRequest,
     QueryExecutionResult,
@@ -36,6 +45,7 @@ from app.services.query import (
 )
 
 router = APIRouter()
+logger = get_logger(__name__)
 
 
 def require_client_ai_selection() -> None:
@@ -84,6 +94,13 @@ def get_query_execution_service() -> QueryExecutionService:
     return QueryExecutionService()
 
 
+@lru_cache(maxsize=1)
+def shared_analysis_cache() -> AnalysisCache:
+    """One result cache per process, shared by every route that analyses."""
+
+    return AnalysisCache(max_entries=get_settings().analysis_cache_entries)
+
+
 def get_analysis_service() -> AnalysisService:
     """Provider for :class:`AnalysisService`; overridden in tests.
 
@@ -91,7 +108,7 @@ def get_analysis_service() -> AnalysisService:
     cheap to construct and performs no I/O until an analysis asks for one.
     """
 
-    return AnalysisService()
+    return AnalysisService(cache=shared_analysis_cache())
 
 
 def build_agent_service(
@@ -115,7 +132,7 @@ def build_agent_service(
         planner=providers.planner,
         executor=AgentExecutor(
             query_execution_service=QueryExecutionService(),
-            analysis_service=AnalysisService(),
+            analysis_service=AnalysisService(cache=shared_analysis_cache()),
             # The visual analyst is the WITNESS - it observes the retrieved
             # image. Injected here, beside the other roles, so the executor
             # stays free of any SDK and never learns which provider answered.
@@ -157,7 +174,7 @@ def build_standard_agent_service() -> AgentService:
         planner=StandardPlanner(classifier=load_intent_classifier()),
         executor=AgentExecutor(
             query_execution_service=QueryExecutionService(),
-            analysis_service=AnalysisService(),
+            analysis_service=AnalysisService(cache=shared_analysis_cache()),
             visual_analyst=configured_visual_analyst(),
         ),
         synthesizer=StandardReport(),
@@ -329,3 +346,144 @@ async def answer_question(
             require_client_ai_selection()
             service = build_agent_service(request.provider, request.model)
         return await within_budget(http_request, service.answer(request))
+
+
+#: How often an idle stream sends a comment line. A proxy or a load balancer
+#: closes a connection that has said nothing for a while (Render's is about a
+#: minute), and a large flood map can spend longer than that on one tile.
+KEEPALIVE_SECONDS = 15.0
+
+
+def _event(name: str, data: object) -> str:
+    """One server-sent event. JSON on a single line, so no field can split it."""
+
+    return f"event: {name}\ndata: {json.dumps(data, separators=(',', ':'))}\n\n"
+
+
+@router.post(
+    "/agent/stream",
+    # Exactly the admission rules of ``/agent``. The workflow slot is a
+    # dependency with ``yield``, which FastAPI releases after the response has
+    # been sent - for a stream, after its last event - so a streamed run holds
+    # its slot as long as a plain one does.
+    dependencies=[Depends(rate_limited), Depends(workflow_slot)],
+    response_class=StreamingResponse,
+    responses={
+        200: {
+            "description": (
+                "A text/event-stream: `progress` events while the run works, "
+                "then one `result` event (the AgentResult) or one `error` event "
+                "(the usual error envelope)."
+            ),
+            "content": {"text/event-stream": {}},
+        }
+    },
+)
+async def answer_question_stream(
+    request: AgentQuestionRequest,
+    http_request: Request,
+    service: AgentService = Depends(get_agent_service),
+) -> StreamingResponse:
+    """``/agent``, reported as it goes.
+
+    The same run - same service, same plan, same tools, same grounding, same
+    result - with each stage reported while it happens: the place resolved,
+    the scenes found, the tile being read, the answer being checked. The
+    result event carries exactly the body ``/agent`` would have returned.
+
+    A request refused before the run starts (a disallowed AI selection, a
+    full service, too many requests, a malformed body) is refused with its
+    usual status and JSON error, never as a stream. A failure during the run
+    arrives as an ``error`` event, because the status line has been sent.
+    """
+
+    explicit = request.provider is not None or request.model is not None
+    if explicit:
+        require_client_ai_selection()
+        service = build_agent_service(request.provider, request.model)
+
+    queue: asyncio.Queue[Progress] = asyncio.Queue()
+    loop = asyncio.get_running_loop()
+
+    def sink(progress: Progress) -> None:
+        # Thread-safe: a report may come from a raster read in a worker thread.
+        loop.call_soon_threadsafe(queue.put_nowait, progress)
+
+    async def run() -> AgentResult:
+        with (
+            workflow(
+                "agent",
+                provider=request.provider
+                or ("configured-default" if explicit else STANDARD_INTERPRETER),
+                model=request.model or ("configured-default" if explicit else "none"),
+                streamed=True,
+            ),
+            progress_to(sink),
+        ):
+            return await within_budget(http_request, service.answer(request))
+
+    async def events() -> AsyncIterator[str]:
+        task = asyncio.create_task(run())
+        getter: asyncio.Task[Progress] | None = None
+        try:
+            while True:
+                if getter is None:
+                    getter = asyncio.ensure_future(queue.get())
+                done, _ = await asyncio.wait(
+                    {getter, task},
+                    timeout=KEEPALIVE_SECONDS,
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+                if getter in done:
+                    yield _event("progress", getter.result().as_dict())
+                    getter = None
+                elif task in done:
+                    break
+                else:
+                    yield ": keep-alive\n\n"
+            getter.cancel()
+            await asyncio.sleep(0)  # let reports scheduled from threads land
+            while not queue.empty():
+                yield _event("progress", queue.get_nowait().as_dict())
+
+            try:
+                result = task.result()
+            except AppError as exc:
+                logger.warning("Streamed run failed [%s]: %s", exc.code, exc.message)
+                yield _event(
+                    "error",
+                    {"error": {"code": exc.code, "message": exc.message}},
+                )
+                return
+            except Exception:
+                logger.exception("Streamed run failed unexpectedly")
+                yield _event(
+                    "error",
+                    {
+                        "error": {
+                            "code": "internal_error",
+                            "message": "An unexpected error occurred.",
+                        }
+                    },
+                )
+                return
+            yield _event("result", result.model_dump(mode="json"))
+        finally:
+            # A client that disconnected stops the run: nobody is left to read
+            # its result, and its slot is wanted.
+            if getter is not None:
+                getter.cancel()
+            if not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await task
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            # Stop a buffering proxy from holding events back until the end.
+            "X-Accel-Buffering": "no",
+        },
+    )

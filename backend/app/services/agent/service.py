@@ -54,7 +54,7 @@ from __future__ import annotations
 
 from app.core.errors import AppError
 from app.core.logging import get_logger
-from app.core.observability import stage
+from app.core.observability import report_progress, stage
 from app.services.agent.executor import AgentExecutor
 from app.services.agent.grounding import validate_answer
 from app.services.agent.interpretation import ClarificationRequiredError
@@ -258,6 +258,7 @@ class AgentService(DomainService):
         # --- 1. Plan. A failure here means nothing has run, so nothing is
         # claimed: no plan, no steps, no evidence, no validation.
         try:
+            report_progress("question", "Reading the question")
             with stage("planning"):
                 plan = await self._planner.plan(request.question)
         except ClarificationRequiredError as exc:
@@ -337,6 +338,7 @@ class AgentService(DomainService):
         # --- 3. Synthesise. A failure here loses the prose, never the
         # evidence that was already established.
         try:
+            report_progress("answer", "Writing the answer from the measurements")
             with stage("synthesis", evidence=len(outcome.evidence.items)):
                 draft = await self._synthesizer.synthesize(
                     request.question, outcome.evidence
@@ -358,6 +360,7 @@ class AgentService(DomainService):
         # --- 4. Validate, using the Commit 3 validator unchanged. This service
         # performs no check of its own and knows nothing about how any of them
         # work; it only reads the three outcomes.
+        report_progress("answer", "Checking every figure against the evidence")
         with stage("grounding"):
             validation = validate_answer(draft, outcome.evidence)
         accepted = _passed(validation)
