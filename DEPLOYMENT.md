@@ -138,6 +138,9 @@ that the running configuration is visible in one place.
 | `SATQUERY_GEOCODER_BACKOFF_BASE_SECONDS` | `2` | First backoff; doubles per consecutive failure |
 | `SATQUERY_GEOCODER_MAX_COOLDOWN_SECONDS` | `300` | Cap on the backoff-derived cooldown after HTTP 429 |
 | `SATQUERY_GEOCODER_WARM_PLACES` | *(empty)* | `;`-separated places geocoded in the background at startup |
+| `SATQUERY_GEOCODER_STORED_PLACES_FILE` | *(empty)* | JSON file of the geocoder's own recorded answers for chosen places, answered with no lookup (`render.yaml` sets `/app/places/stored_places.json`) |
+| `SATQUERY_GEOCODER_BACKUP_URL` | `https://photon.komoot.io` | Backup geocoder over the same OpenStreetMap data, asked when Nominatim refuses this server; empty turns it off |
+| `SATQUERY_GEOCODER_BACKUP_FIRST_SECONDS` | `300` | After a refusal, how long the backup is asked before Nominatim |
 | `SATQUERY_GEOCODER_NEW_PLACES_PER_CALLER` | `30` | New (uncached) places one client may look up per window; `0` disables. Cached places are never refused |
 | `SATQUERY_GEOCODER_NEW_PLACES_WINDOW_SECONDS` | `600` | The window those lookups are counted in |
 | `SATQUERY_TRUSTED_ASSET_HOSTS` | *(empty)* | Hosts whose rasters may be opened |
@@ -182,6 +185,31 @@ contacting it. A free instance loses its cache when it sleeps;
 `SATQUERY_GEOCODER_WARM_PLACES` refills it with real answers in the background
 after startup. One client may look up at most `SATQUERY_GEOCODER_NEW_PLACES_PER_CALLER` new places per window (cached places never count), so a single caller cannot spend everyone's budget; past it the client gets 429 `rate_limited` with `Retry-After` (an agent run reports it as "Location service temporarily unavailable" with the time to wait). None of this can create budget the shared IP does not have: a
 dedicated outbound IP or a keyed/self-hosted geocoder is the durable fix.
+
+In practice the refusals have lasted hours: on 2 December 2026 every lookup
+from Render got HTTP 629 ("bandwidth limit exceeded") while the same lookup from
+another network succeeded, so every question stopped before a scene was
+searched. Two things now keep the site answering:
+
+* **Stored places.** `backend/places/stored_places.json` holds Nominatim's own
+  answers for the example questions' places, recorded from it and copied
+  unchanged (display name, centre, box, OpenStreetMap class), with where and
+  when they were recorded. With `SATQUERY_GEOCODER_STORED_PLACES_FILE` naming
+  it, those names are answered instantly with no lookup and `source:
+  "gazetteer"`. The code names no place; the file is deployment data, and a
+  file that does not validate is ignored with a warning. To add a place, look
+  it up and copy the answer in.
+* **A backup geocoder.** When Nominatim is unavailable, the same name is asked
+  of Photon (`SATQUERY_GEOCODER_BACKUP_URL`), a separate service over the same
+  OpenStreetMap data whose outlines are the same ways and relations. Only an
+  answer with a real outline is used: Photon returns a bare point for a node,
+  and no box is drawn around it, so such a place stays unavailable (that is why
+  Ameerpet is a stored place). A later candidate is used only when it carries
+  the name asked for. For `SATQUERY_GEOCODER_BACKUP_FIRST_SECONDS` after a
+  refusal the backup is asked first, so later questions do not spend seconds
+  retrying a service that is refusing. A place Nominatim does not find is not
+  asked of the backup, and when both fail the user sees Nominatim's own
+  outage message. Answers record `source: "photon"`.
 
 Four refusals, deliberately distinguishable:
 

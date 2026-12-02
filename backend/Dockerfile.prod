@@ -47,6 +47,9 @@ ENV SATQUERY_ENVIRONMENT=production
 
 # Only what the service runs. Tests, fixtures and scripts are not shipped.
 COPY app ./app
+# Recorded geocoder answers for the example questions' places, read when
+# SATQUERY_GEOCODER_STORED_PLACES_FILE names the file (see render.yaml).
+COPY places ./places
 
 # A non-root user with no write access to the application it runs.
 RUN useradd --system --uid 10001 --create-home --home-dir /home/satquery satquery \

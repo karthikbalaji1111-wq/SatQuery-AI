@@ -113,6 +113,15 @@ class Settings(BaseSettings):
         "SatQuery/0.1 (SIH 2026 PS 26167; "
         "+https://github.com/karthikbalaji1111-wq)"
     )
+    #: Backup geocoder over the same OpenStreetMap data, asked only when
+    #: Nominatim refuses this server. Empty turns the backup off.
+    geocoder_backup_url: str = "https://photon.komoot.io"
+    #: After a refusal, how long the backup is asked before Nominatim.
+    geocoder_backup_first_seconds: float = Field(default=300.0, ge=0, le=3_600)
+    #: A JSON file of the geocoder's own recorded answers for chosen places,
+    #: answered without any lookup (see ``geospatial/gazetteer.py``). Empty
+    #: means none.
+    geocoder_stored_places_file: str = ""
     http_timeout_seconds: float = 10.0
 
     # Satellite scene discovery via the Earth Search STAC API.
@@ -467,9 +476,9 @@ class Settings(BaseSettings):
         ):
             raise ValueError("Production requires explicit SATQUERY_TRUSTED_ASSET_HOSTS")
         for field in ("stac_base_url", "nominatim_base_url", "nvidia_base_url",
-                      "anthropic_base_url"):
+                      "anthropic_base_url", "geocoder_backup_url"):
             value = getattr(self, field)
-            if value is not None:
+            if value:
                 _require_public_https(value, field)
         # Local Ollama and container health checks are private transports, not
         # public browser origins. They intentionally retain HTTP support.

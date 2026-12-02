@@ -8,7 +8,10 @@ from collections.abc import Iterator
 import pytest
 from app.core.config import Settings, get_settings
 from app.main import create_app
+from app.services.geospatial.gazetteer import reset_stored_places
 from app.services.geospatial.nominatim import reset_geocoder_state
+from app.services.geospatial.photon import reset_backup_state
+from app.services.geospatial.service import reset_fallback_state
 from fastapi.testclient import TestClient
 
 
@@ -82,12 +85,22 @@ def _configuration_is_explicit(monkeypatch: pytest.MonkeyPatch) -> Iterator[None
     # the cooldown and Retry-After are proven in tests/test_geocoder_policy.py
     # against a fake clock that advances instead of sleeping.
     monkeypatch.setenv("SATQUERY_GEOCODER_BACKOFF_BASE_SECONDS", "0")
+    # The backup geocoder is off unless a test turns it on: the suite's fake
+    # transports speak Nominatim, and tests/test_geocoder_backup.py covers the
+    # backup on its own.
+    monkeypatch.setenv("SATQUERY_GEOCODER_BACKUP_URL", "")
 
     get_settings.cache_clear()
     reset_geocoder_state()
+    reset_backup_state()
+    reset_fallback_state()
+    reset_stored_places()
     yield
     get_settings.cache_clear()
     reset_geocoder_state()
+    reset_backup_state()
+    reset_fallback_state()
+    reset_stored_places()
 
 
 @pytest.fixture(autouse=True)
