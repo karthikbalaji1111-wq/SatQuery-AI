@@ -194,6 +194,13 @@ class Settings(BaseSettings):
     #: same scenes, area and flags), so a repeated question is answered without
     #: re-reading the archive. 0 turns it off. See ``analysis/cache.py``.
     analysis_cache_entries: int = Field(default=16, ge=0, le=256)
+    #: Catalog answers for periods that have settled, kept per process so a
+    #: repeated question skips the catalog round trip. 0 turns it off. See
+    #: ``satellite/cache.py``.
+    scene_search_cache_entries: int = Field(default=64, ge=0, le=1024)
+    #: Scene previews already rendered, kept per process. Each holds one
+    #: display PNG (up to ~2 MB), so the default stays small. 0 turns it off.
+    preview_cache_entries: int = Field(default=24, ge=0, le=256)
     #: How long a request may wait for a slot before it is refused. Absorbs a
     #: passing burst without letting a queue grow without bound.
     admission_wait_seconds: float = 2.0

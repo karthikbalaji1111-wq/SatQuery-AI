@@ -43,6 +43,9 @@ from app.services.query import (
     ResolvedQueryPlan,
     SatQueryIntent,
 )
+from app.services.satellite import ImageryService, SatelliteService
+from app.services.satellite.cache import ModelCache
+from app.services.satellite.schemas import ImageryResponse, SceneSearchResponse
 
 router = APIRouter()
 logger = get_logger(__name__)
@@ -91,7 +94,30 @@ def get_query_execution_service() -> QueryExecutionService:
     import/startup time.
     """
 
-    return QueryExecutionService()
+    return execution_service()
+
+
+@lru_cache(maxsize=1)
+def shared_search_cache() -> ModelCache[SceneSearchResponse]:
+    """One catalog-answer cache per process, shared by every route."""
+
+    return ModelCache(max_entries=get_settings().scene_search_cache_entries)
+
+
+@lru_cache(maxsize=1)
+def shared_preview_cache() -> ModelCache[ImageryResponse]:
+    """One scene-preview cache per process, shared by every route."""
+
+    return ModelCache(max_entries=get_settings().preview_cache_entries)
+
+
+def execution_service() -> QueryExecutionService:
+    """Discovery and previews over the process's shared caches."""
+
+    return QueryExecutionService(
+        satellite_service=SatelliteService(cache=shared_search_cache()),
+        imagery_service=ImageryService(preview_cache=shared_preview_cache()),
+    )
 
 
 @lru_cache(maxsize=1)
@@ -131,7 +157,7 @@ def build_agent_service(
     return AgentService(
         planner=providers.planner,
         executor=AgentExecutor(
-            query_execution_service=QueryExecutionService(),
+            query_execution_service=execution_service(),
             analysis_service=AnalysisService(cache=shared_analysis_cache()),
             # The visual analyst is the WITNESS - it observes the retrieved
             # image. Injected here, beside the other roles, so the executor
@@ -173,7 +199,7 @@ def build_standard_agent_service() -> AgentService:
         # The local intent model, loaded once per process; None -> rules only.
         planner=StandardPlanner(classifier=load_intent_classifier()),
         executor=AgentExecutor(
-            query_execution_service=QueryExecutionService(),
+            query_execution_service=execution_service(),
             analysis_service=AnalysisService(cache=shared_analysis_cache()),
             visual_analyst=configured_visual_analyst(),
         ),

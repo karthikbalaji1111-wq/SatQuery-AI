@@ -37,6 +37,7 @@ from app.core.limits import raster_read_slot
 from app.core.logging import get_logger
 from app.services.base import DomainService
 from app.services.geospatial.schemas import BoundingBox
+from app.services.satellite.cache import ModelCache
 from app.services.satellite.raster import (
     BandWindow,
     RgbWindow,
@@ -312,8 +313,12 @@ class ImageryService(DomainService):
         stac_item_fetcher: StacItemFetcher | None = None,
         raster_reader: RasterReader | None = None,
         band_reader: BandReader | None = None,
+        preview_cache: ModelCache[ImageryResponse] | None = None,
     ) -> None:
         self._settings = settings or get_settings()
+        # Previews already rendered (see ``satellite/cache.py``). Only the
+        # display image is kept - never the bands a measurement reads.
+        self._previews = preview_cache
         self._transport = transport
         self._fetch_uncached = stac_item_fetcher or self._default_fetch_item
         self._read_window = raster_reader or read_rgb_window
@@ -486,6 +491,26 @@ class ImageryService(DomainService):
         if request.asset == "vh" and collection != RTC_COLLECTION:
             raise InvalidInputError("VH display is supported only for Sentinel-1 RTC assets.")
         scene_id = _validate_stac_identifier(request.scene_id, "scene_id")
+        max_dimension = min(
+            request.max_dimension or self._settings.imagery_max_dimension,
+            self._settings.imagery_hard_max_dimension,
+        )
+        key = (
+            ModelCache.key(
+                scene_id,
+                collection,
+                request.asset,
+                request.bbox.model_dump(),
+                max_dimension,
+                self._settings.imagery_max_window_pixels,
+            )
+            if self._previews is not None
+            else None
+        )
+        if key is not None and (kept := self._previews.get(key)) is not None:
+            logger.info("Imagery for %s answered from memory", scene_id)
+            return kept
+
         item = self._fetch_item(scene_id, collection)
         scene_bbox = item.get("bbox")
         if isinstance(scene_bbox, list) and not _bbox_intersects(request.bbox, scene_bbox):
@@ -494,11 +519,6 @@ class ImageryService(DomainService):
             )
 
         href = self._resolve_asset_href(item, request.asset)
-
-        max_dimension = min(
-            request.max_dimension or self._settings.imagery_max_dimension,
-            self._settings.imagery_hard_max_dimension,
-        )
 
         read_href = (
             sign_rtc_asset(href, settings=self._settings, transport=self._transport)
@@ -521,7 +541,7 @@ class ImageryService(DomainService):
             len(image_b64),
         )
 
-        return ImageryResponse(
+        response = ImageryResponse(
             scene_id=request.scene_id,
             bbox=request.bbox,
             asset=request.asset,
@@ -558,6 +578,9 @@ class ImageryService(DomainService):
             corners_wgs84=_image_corners(window),
             image_base64=image_b64,
         )
+        if key is not None:
+            self._previews.put(key, response)
+        return response
 
 
     # -- quantitative band access (analysis path) -------------------------- #

@@ -18,6 +18,7 @@ low-level transport/raster helpers - only the public service entry points.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from datetime import date
 
@@ -219,125 +220,29 @@ class QueryExecutionService(DomainService):
             before_discovery(plan)
 
         executed_modalities: list[Modality] = list(intent.modalities)
-        windows: list[ExecutedWindow] = []
-        catalog: str | None = None
-        first_failure: AppError | None = None
-
-        for modality in executed_modalities:
-            is_optical = modality == _OPTICAL
-            collection = _collection_for(modality, self._settings)
-            select = _select_scene if is_optical else _select_scene_sar
-
-            for label, time_range in _expand_windows(intent):
-                period = _period(time_range)
-                report_progress(
-                    "scenes", f"Searching {_SOURCE_NAME[is_optical]} scenes, {period}"
-                )
-                try:
-                    search_response = await self._satellite.search(
-                        SceneSearchRequest(
-                            bbox=plan.bbox,
-                            start_date=time_range.start_date,
-                            end_date=time_range.end_date,
-                            collection=collection,
-                            max_cloud_cover=(
-                                request.max_cloud_cover if is_optical else None
-                            ),
-                            limit=request.limit,
-                        )
-                    )
-                except AppError as exc:
-                    # One window's catalog failure used to abort the whole
-                    # execution, discarding every window that had already
-                    # succeeded - a request for three months lost two good
-                    # months because the third could not be reached. The
-                    # failure is recorded against the window it belongs to and
-                    # the rest of the run continues.
-                    first_failure = first_failure or exc
-                    logger.info(
-                        "Discovery failed for %s window %s [%s]: %s",
-                        modality,
-                        label,
-                        exc.code,
-                        exc.message,
-                    )
-                    windows.append(
-                        ExecutedWindow(
-                            modality=modality,
-                            label=label,
-                            time_range=time_range,
-                            scene_count=0,
-                            scenes=[],
-                            selected_scene_id=None,
-                            error=exc.message,
-                        )
-                    )
-                    continue
-
-                # The FIRST catalog to answer, not the last: the top-level
-                # field is deterministic, and per-window provenance below is
-                # what actually describes each observation.
-                catalog = catalog or search_response.catalog
-                selected = (
-                    select(search_response.scenes)
-                    if is_optical
-                    else _select_scene_sar(search_response.scenes, plan.bbox)
-                )
-                found = len(search_response.scenes)
-                report_progress(
-                    "scenes",
-                    f"{found} {_SOURCE_NAME[is_optical]} "
-                    f"{'scene' if found == 1 else 'scenes'} found, {period}",
-                )
-
-                imagery = None
-                imagery_error = None
-                if request.include_imagery and selected is not None:
-                    report_progress("scenes", "Fetching the scene preview")
-                    asset = (
-                        DEFAULT_IMAGERY_ASSET
-                        if is_optical
-                        else request.sar_polarization
-                    )
-                    try:
-                        imagery = await run_in_threadpool(
-                            self._imagery.retrieve,
-                            ImageryRequest(
-                                scene_id=selected.id,
-                                bbox=plan.bbox,
-                                asset=asset,
-                                collection=collection,
-                            ),
-                        )
-                    except AppError as exc:
-                        imagery_error = exc.message
-                        logger.info(
-                            "Imagery retrieval failed for %s window %s [%s]: %s",
-                            modality,
-                            label,
-                            exc.code,
-                            exc.message,
-                        )
-
-                windows.append(
-                    ExecutedWindow(
-                        modality=modality,
-                        label=label,
-                        time_range=time_range,
-                        scene_count=search_response.scene_count,
-                        scenes=search_response.scenes,
-                        selected_scene_id=(
-                            selected.id if selected is not None else None
-                        ),
-                        imagery=imagery,
-                        imagery_error=imagery_error,
-                        # Provenance travels with the observation, so a mixed
-                        # run stays attributable window by window.
-                        catalog=search_response.catalog,
-                        # And the scope of the choice travels with it too.
-                        scenes_matched=search_response.scenes_matched,
-                    )
-                )
+        jobs = [
+            (modality, label, time_range)
+            for modality in executed_modalities
+            for label, time_range in _expand_windows(intent)
+        ]
+        # Every window is searched and previewed at the same time: they are
+        # independent, and each is mostly waiting on a catalog or an image
+        # server on another continent. Run in turn, a two-date question waited
+        # for one window's preview before even asking about the next. The
+        # results keep the order the windows were asked in.
+        outcomes = await asyncio.gather(
+            *(
+                self._execute_window(request, plan, modality, label, time_range)
+                for modality, label, time_range in jobs
+            )
+        )
+        windows = [window for window, _ in outcomes]
+        failures = [failure for _, failure in outcomes if failure is not None]
+        first_failure = failures[0] if failures else None
+        # The FIRST catalog to answer, not the last: the top-level field is
+        # deterministic, and per-window provenance is what actually describes
+        # each observation.
+        catalog = next((w.catalog for w in windows if w.catalog), None)
 
         if first_failure is not None and all(w.error is not None for w in windows):
             # NOTHING survived. Reporting a 200 carrying only failures would
@@ -360,3 +265,105 @@ class QueryExecutionService(DomainService):
             result.status,
         )
         return result
+
+    async def _execute_window(
+        self,
+        request: QueryExecutionRequest,
+        plan: ResolvedQueryPlan,
+        modality: Modality,
+        label: str,
+        time_range: TimeRange,
+    ) -> tuple[ExecutedWindow, AppError | None]:
+        """Discover, select and (optionally) preview one window.
+
+        A catalog failure is confined to this window and returned beside it,
+        so one unreachable month never discards the months that succeeded.
+        """
+
+        is_optical = modality == _OPTICAL
+        collection = _collection_for(modality, self._settings)
+        source = _SOURCE_NAME[is_optical]
+        period = _period(time_range)
+        report_progress("scenes", f"Searching {source} scenes, {period}")
+        try:
+            search_response = await self._satellite.search(
+                SceneSearchRequest(
+                    bbox=plan.bbox,
+                    start_date=time_range.start_date,
+                    end_date=time_range.end_date,
+                    collection=collection,
+                    max_cloud_cover=(request.max_cloud_cover if is_optical else None),
+                    limit=request.limit,
+                )
+            )
+        except AppError as exc:
+            logger.info(
+                "Discovery failed for %s window %s [%s]: %s",
+                modality,
+                label,
+                exc.code,
+                exc.message,
+            )
+            failed = ExecutedWindow(
+                modality=modality,
+                label=label,
+                time_range=time_range,
+                scene_count=0,
+                scenes=[],
+                selected_scene_id=None,
+                error=exc.message,
+            )
+            return failed, exc
+
+        selected = (
+            _select_scene(search_response.scenes)
+            if is_optical
+            else _select_scene_sar(search_response.scenes, plan.bbox)
+        )
+        found = len(search_response.scenes)
+        report_progress(
+            "scenes",
+            f"{found} {source} {'scene' if found == 1 else 'scenes'} found, {period}",
+        )
+
+        imagery = None
+        imagery_error = None
+        if request.include_imagery and selected is not None:
+            report_progress("scenes", f"Fetching the scene preview, {period}")
+            asset = DEFAULT_IMAGERY_ASSET if is_optical else request.sar_polarization
+            try:
+                imagery = await run_in_threadpool(
+                    self._imagery.retrieve,
+                    ImageryRequest(
+                        scene_id=selected.id,
+                        bbox=plan.bbox,
+                        asset=asset,
+                        collection=collection,
+                    ),
+                )
+            except AppError as exc:
+                imagery_error = exc.message
+                logger.info(
+                    "Imagery retrieval failed for %s window %s [%s]: %s",
+                    modality,
+                    label,
+                    exc.code,
+                    exc.message,
+                )
+
+        window = ExecutedWindow(
+            modality=modality,
+            label=label,
+            time_range=time_range,
+            scene_count=search_response.scene_count,
+            scenes=search_response.scenes,
+            selected_scene_id=selected.id if selected is not None else None,
+            imagery=imagery,
+            imagery_error=imagery_error,
+            # Provenance travels with the observation, so a mixed run stays
+            # attributable window by window.
+            catalog=search_response.catalog,
+            # And the scope of the choice travels with it too.
+            scenes_matched=search_response.scenes_matched,
+        )
+        return window, None
