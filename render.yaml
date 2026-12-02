@@ -100,6 +100,12 @@ services:
       # Refill it after startup with the example questions' places: REAL
       # geocodes, in the background, through the same cache, pacing and 429
       # cooldown as any request.
+      # The example questions' places, answered from the geocoder's own
+      # recorded answers without any lookup, so the demo works even while
+      # OpenStreetMap refuses Render's shared address. Other places are looked
+      # up live, with Photon (same OpenStreetMap data) as the backup.
+      - key: SATQUERY_GEOCODER_STORED_PLACES_FILE
+        value: /app/places/stored_places.json
       - key: SATQUERY_GEOCODER_WARM_PLACES
         value: "Marina Beach, Chennai;Cubbon Park, Bengaluru;Ameerpet, Hyderabad;Hussain Sagar, Hyderabad;Chennai;Dal Lake"
 

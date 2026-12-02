@@ -1,0 +1,75 @@
+{
+  "recorded_from": "https://nominatim.openstreetmap.org",
+  "recorded_on": "2026-12-02",
+  "note": "Each place is the geocoder's own answer for that exact name, copied unchanged. Refresh by looking the name up again.",
+  "places": {
+    "Marina Beach, Chennai": {
+      "display_name": "Marina Beach, Zone 9 Teynampet, Chennai, Chennai Metropolitan Area, Mylapore, Chennai District, Tamil Nadu, India",
+      "name": "Marina Beach",
+      "center": {
+        "lat": 13.0532752,
+        "lon": 80.2833106
+      },
+      "bbox": {
+        "west": 80.2797358,
+        "south": 13.0390662,
+        "east": 80.2899441,
+        "north": 13.0660981
+      },
+      "place_class": "natural",
+      "place_type": "beach",
+      "osm_type": "way"
+    },
+    "Cubbon Park, Bengaluru": {
+      "display_name": "Cubbon Park, Sampangirama Nagar, Bengaluru Central City Corporation, Bengaluru, Bangalore North, Bengaluru Urban, Karnataka, India",
+      "name": "Cubbon Park",
+      "center": {
+        "lat": 12.9742535,
+        "lon": 77.5921906
+      },
+      "bbox": {
+        "west": 77.5879274,
+        "south": 12.9679621,
+        "east": 77.5989019,
+        "north": 12.9803864
+      },
+      "place_class": "leisure",
+      "place_type": "park",
+      "osm_type": "way"
+    },
+    "Ameerpet, Hyderabad": {
+      "display_name": "Ameerpet, Ward 98 Ameerpet, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Ameerpet mandal, Hyderabad, Telangana, 500038, India",
+      "name": "Ameerpet",
+      "center": {
+        "lat": 17.4375012,
+        "lon": 78.4482505
+      },
+      "bbox": {
+        "west": 78.4282505,
+        "south": 17.4175012,
+        "east": 78.4682505,
+        "north": 17.4575012
+      },
+      "place_class": "place",
+      "place_type": "suburb",
+      "osm_type": "node"
+    },
+    "Kuttanad, Kerala": {
+      "display_name": "Kuttanad, Alappuzha, Kerala, India",
+      "name": "Kuttanad",
+      "center": {
+        "lat": 9.4507458,
+        "lon": 76.4308181
+      },
+      "bbox": {
+        "west": 76.3618361,
+        "south": 9.3374258,
+        "east": 76.5242439,
+        "north": 9.5630898
+      },
+      "place_class": "boundary",
+      "place_type": "administrative",
+      "osm_type": "relation"
+    }
+  }
+}

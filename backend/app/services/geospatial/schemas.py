@@ -6,6 +6,10 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+#: Who placed the area: the user's own box, the live OpenStreetMap geocoder,
+#: the stored demonstration places, or the backup geocoder.
+PlaceSource = Literal["nominatim", "input", "gazetteer", "photon"]
+
 
 class Coordinate(BaseModel):
     """A single WGS84 point."""
@@ -65,7 +69,7 @@ class ResolveResponse(BaseModel):
     display_name: str | None
     center: Coordinate
     bbox: BoundingBox
-    source: Literal["nominatim", "input"]
+    source: PlaceSource
     #: The geocoder's own classification of what it matched, verbatim. Not a
     #: confidence measure - none is invented here - but it is the difference
     #: between having matched a coastline and having matched a shop of the same

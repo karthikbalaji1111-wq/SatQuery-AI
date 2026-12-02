@@ -69,7 +69,7 @@ export interface GeoResolveResponse {
   display_name: string | null;
   center: Coordinate;
   bbox: BoundingBox;
-  source: "nominatim" | "input";
+  source: "nominatim" | "input" | "gazetteer" | "photon";
   /** The geocoder's own classification of what it matched, verbatim. */
   place_class?: string | null;
   place_type?: string | null;

@@ -127,7 +127,7 @@ We want to be clear about the limits.
 - Absolute surface reflectance is not worked out. The indices are ratios, so they don't need it.
 - Nobody has checked the results against ground measurements yet.
 - It only understands English.
-- It uses the free public OpenStreetMap geocoder and map tiles, which have usage limits. A bigger deployment would need its own.
+- It uses the free public OpenStreetMap geocoder and map tiles, which have usage limits. When the geocoder refuses the server, place names are looked up with Photon (the same OpenStreetMap data) instead, and the example questions' places are stored so they always work. Photon only gives a point for some places, such as small neighbourhoods; those can't be looked up while OpenStreetMap is refusing. A bigger deployment would need its own geocoder.
 
 SUPPORTED_DATA.md has the full list of what is and isn't supported, with reasons.
 
