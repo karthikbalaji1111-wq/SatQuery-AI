@@ -44,7 +44,7 @@ The area can be as big as a whole city, about 45 km on each side, like all of Ch
 
 While it runs, the Progress box shows each step as it happens: the place it found, how many images matched, which piece of a large area it is reading, and the final check. The map moves to the place as soon as it is found.
 
-The same old images always give the same numbers, so a result is kept in memory for a few hours. Asking the same question again (or one that picks the same images) answers in about a second instead of minutes, and the Progress box says it reused the earlier measurement.
+The same old images always give the same numbers, so a result is kept in memory for a few hours. Asking the same question again (or one that picks the same images) answers in well under a second instead of minutes, and the Progress box says it reused the earlier measurement. The scene lists for past dates and the scene previews are kept the same way, and every time window is searched at the same time rather than one after another, so even a new question finds its scenes sooner.
 
 On screen you get a plain answer first ("The selected area shows a positive vegetation signal"), then a short "how we know", and then all the technical details if you want them.
 

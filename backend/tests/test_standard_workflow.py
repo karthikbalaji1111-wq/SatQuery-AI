@@ -510,7 +510,10 @@ def execution_for(request: QueryExecutionRequest, *, selected: bool = True) -> Q
 
 
 class RecordingQueryExecution:
-    def __init__(self, *, selected: bool = True, error: Exception | None = None) -> None:
+    def __init__(
+        self, *, selected: bool = True, error: Exception | None = None, **_: Any
+    ) -> None:
+        # `**_`: the routes hand the real service its shared caches.
         self.calls: list[QueryExecutionRequest] = []
         self._selected = selected
         self._error = error

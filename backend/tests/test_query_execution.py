@@ -133,7 +133,9 @@ class FakeImageryService:
     """Records retrieve requests; returns a canned response or raises.
 
     ``errors`` gives a per-call outcome (an exception or ``None``); ``error``
-    raises the same exception on every call.
+    raises the same exception on every call. Windows are previewed
+    concurrently, so a test that fails ONE window names it by scene id in
+    ``errors_by_scene`` rather than by call order.
     """
 
     def __init__(
@@ -142,15 +144,19 @@ class FakeImageryService:
         response: ImageryResponse | None = None,
         errors: list[Exception | None] | None = None,
         error: Exception | None = None,
+        errors_by_scene: dict[str, Exception] | None = None,
     ) -> None:
         self.requests: list[Any] = []
         self._response = response
         self._errors = errors
         self._error = error
+        self._by_scene = errors_by_scene or {}
         self._index = 0
 
     def retrieve(self, request: Any) -> ImageryResponse:
         self.requests.append(request)
+        if request.scene_id in self._by_scene:
+            raise self._by_scene[request.scene_id]
         if self._errors is not None:
             exc = self._errors[self._index]
             self._index += 1
@@ -904,10 +910,12 @@ def test_include_imagery_true_retrieves_vv_for_s1_and_visual_for_s2() -> None:
     )
 
     # One retrieve per modality window; S2 -> "visual"/default collection,
-    # S1 -> "vv"/sentinel-1-grd collection.
-    assert [
-        (r.scene_id, r.asset, r.collection) for r in imagery.requests
-    ] == [
+    # S1 -> "vv"/sentinel-1-grd collection. The windows run concurrently, so
+    # the calls are compared without their order.
+    assert sorted(
+        ((r.scene_id, r.asset, r.collection) for r in imagery.requests),
+        key=lambda call: call[0] != "s2",
+    ) == [
         ("s2", "visual", None),
         ("s1", "vv", "sentinel-1-grd"),
     ]
@@ -945,7 +953,7 @@ def test_include_imagery_false_does_not_retrieve_for_s1() -> None:
 
 def test_s1_imagery_failure_populates_error_without_aborting_execution() -> None:
     # S2 imagery succeeds; S1 imagery fails -> isolated to the S1 window.
-    imagery = FakeImageryService(errors=[None, ImageryError("SAR render failed")])
+    imagery = FakeImageryService(errors_by_scene={"s1": ImageryError("SAR render failed")})
     satellite = FakeSatelliteService(
         by_collection={
             None: make_search_response(make_scene("s2", cloud_cover=5.0)),
@@ -1044,11 +1052,9 @@ def test_imagery_failure_is_isolated_to_its_window() -> None:
         ]
     )
     imagery = FakeImageryService(
-        errors=[
-            InvalidInputError("bbox does not intersect the selected scene"),
-            None,
-            None,
-        ]
+        errors_by_scene={
+            "w0": InvalidInputError("bbox does not intersect the selected scene"),
+        }
     )
     result = run(
         build_service(satellite=satellite, imagery=imagery).execute(

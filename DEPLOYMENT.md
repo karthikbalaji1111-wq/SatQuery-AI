@@ -126,6 +126,8 @@ that the running configuration is visible in one place.
 | `SATQUERY_IMAGERY_TILED_MAX_WINDOW_PIXELS` | `25000000` | Total pixels a tiled analysis may cover (render.yaml: `16000000`) |
 | `SATQUERY_CLIENT_AI_SELECTION` | *(unset)* | Whether a caller may name an AI provider/model. Unset: allowed in development, refused in production |
 | `SATQUERY_ANALYSIS_CACHE_ENTRIES` | `16` | Completed analysis results kept in memory for six hours for an identical request; `0` turns it off |
+| `SATQUERY_SCENE_SEARCH_CACHE_ENTRIES` | `64` | Catalog answers kept for six hours, only for periods that ended over 14 days ago; `0` turns it off |
+| `SATQUERY_PREVIEW_CACHE_ENTRIES` | `24` | Scene preview images kept for six hours (each up to about 2 MB); `0` turns it off |
 | `SATQUERY_LOG_FORMAT` | `text` | `json` writes one JSON object per log line |
 | `SATQUERY_METRICS_TOKEN` | *(unset)* | Bearer token for `GET /metrics`; unset, the route answers 404 |
 | `SATQUERY_GEOCODER_MIN_INTERVAL_SECONDS` | `1` | Minimum spacing between geocoder requests |
@@ -303,6 +305,17 @@ completed are kept. `SATQUERY_ANALYSIS_CACHE_ENTRIES` (default 16, 0 turns it
 off) sets how many. The cache is per process and is lost on restart or deploy,
 so a code change can never be answered with an old result. After a deploy, run
 the demo questions once to fill it.
+
+Finding the scenes is quicker too. Every time window is searched and its
+preview fetched at the same time, so a two-date question waits for the slower
+window instead of both in turn. Catalog answers for periods that ended more than
+14 days ago are kept (the archive for those dates no longer changes; newer
+periods are always asked afresh), and so are scene previews, keyed by scene,
+area and asset. A repeated question therefore makes no catalog or image request
+at all before its answer: about 13 seconds of scene finding became under 0.1
+seconds in a local test. Failures are never kept. Both caches are per process,
+sized by `SATQUERY_SCENE_SEARCH_CACHE_ENTRIES` and
+`SATQUERY_PREVIEW_CACHE_ENTRIES`, and are lost on restart.
 
 ## Observability
 

@@ -5,6 +5,7 @@ place name -> geospatial resolve -> validated bbox -> (this) STAC scene search.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 import httpx
@@ -14,6 +15,7 @@ from app.core.errors import UpstreamServiceError
 from app.core.logging import get_logger
 from app.services.base import DomainService
 from app.services.geospatial.schemas import BoundingBox
+from app.services.satellite.cache import ModelCache
 from app.services.satellite.rtc import RTC_COLLECTION, catalog_for
 from app.services.satellite.schemas import (
     QueryEcho,
@@ -25,6 +27,11 @@ from app.services.satellite.schemas import (
 from app.services.satellite.stac import search_page
 
 logger = get_logger("satellite")
+
+#: How long after a period ends before its catalog answer is treated as final.
+#: Scenes are published days after they are taken (radar terrain correction
+#: can lag a week), so only a period this far in the past is kept.
+SETTLED_AFTER = timedelta(days=14)
 
 # Curated, discovery-stage assets. Band rasters (B01..B12) are deliberately
 # excluded - this phase never downloads or references pixel data.
@@ -195,9 +202,12 @@ class SatelliteService(DomainService):
         self,
         settings: Settings | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        *,
+        cache: ModelCache[SceneSearchResponse] | None = None,
     ) -> None:
         self._settings = settings or get_settings()
         self._transport = transport
+        self._cache = cache
 
     def describe(self) -> str:
         return (
@@ -245,6 +255,15 @@ class SatelliteService(DomainService):
         if stac_filter is not None:
             body["query"] = stac_filter
 
+        catalog = catalog_for(collection, self._settings)
+        settled = (
+            datetime.now(UTC).date() - request.end_date >= SETTLED_AFTER
+        )
+        key = ModelCache.key(catalog, body) if self._cache is not None and settled else None
+        if key is not None and (kept := self._cache.get(key)) is not None:
+            logger.info("STAC search (%s, %s) answered from memory", collection, datetime_interval)
+            return kept
+
         page = await search_page(
             settings=self._settings,
             body=body,
@@ -261,7 +280,7 @@ class SatelliteService(DomainService):
             len(scenes),
         )
 
-        return SceneSearchResponse(
+        response = SceneSearchResponse(
             query=QueryEcho(
                 collections=collections,
                 bbox=bbox,
@@ -272,9 +291,12 @@ class SatelliteService(DomainService):
             ),
             scene_count=len(scenes),
             scenes=scenes,
-            catalog=catalog_for(collection, self._settings),
+            catalog=catalog,
             # What this page is a page OF. Selection happens over `scenes`, so
             # the two counts together are what makes the scope of a choice
             # readable instead of implied.
             scenes_matched=page.matched,
         )
+        if key is not None:
+            self._cache.put(key, response)
+        return response
